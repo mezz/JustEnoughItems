@@ -33,6 +33,7 @@ public class JeiFabricSingleplayerClientGameTest implements FabricClientGameTest
 					RecipeScrollGridClientTest.run(context);
 					RecipeSourceIdsClientTest.run(context);
 					CookingCategoryExtensionClientTest.run(context);
+					ExtractorRenderingClientTest.run(context);
 					RecipeGuiScrollingClientTest.run(context);
 					RecipeTransferShortcutsClientTest.run(context, singleplayer.getServer());
 				}
