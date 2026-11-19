@@ -36,7 +36,7 @@ public class JeiVanillaServerWithoutJeiClientGameTest implements FabricClientGam
 		context.waitFor(client -> client.gui.screen() instanceof PauseScreen, ClientGameTestContext.DEFAULT_TIMEOUT);
 
 		boolean hasDialogButton = context.computeOnClient(client -> client.gui.screen() instanceof PauseScreen pauseScreen && pauseScreen.children().stream()
-			.anyMatch(child -> child instanceof Button button && button.visible && button.getMessage().getString().equals("Server Quick Commands"))
+			.anyMatch(child -> child instanceof Button button && button.isVisible() && button.getMessage().getString().equals("Server Quick Commands"))
 		);
 		if (!hasDialogButton) {
 			throw new AssertionError("Expected the vanilla server's Server Quick Commands button in the pause menu after JEI loaded fallback recipes.");
