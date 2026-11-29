@@ -2,9 +2,12 @@ package mezz.jei.test;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import mezz.jei.library.color.ColorThief;
+import mezz.jei.library.color.MMCQ;
 import net.minecraft.util.ARGB;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 public class ColorThiefTest {
 	private static final int WIDTH = 4;
@@ -48,6 +51,94 @@ public class ColorThiefTest {
 			assertPaletteContains(palette, 0xFF00FF00);
 			assertPaletteContains(palette, 0xFF0000FF);
 			assertPaletteContains(palette, 0xFFFFFFFF);
+		}
+	}
+
+	@ParameterizedTest
+	@ValueSource(ints = {1, 2, 10, 256})
+	public void doesNotInventColorsForSolidImages(int colorCount) {
+		int[] sourceColors = {0xFFFF0000, 0xFF00FF00, 0xFF0000FF, 0xFF000000, 0xFFFFFFFF};
+		for (int sourceColor : sourceColors) {
+			try (NativeImage image = createImage(sourceColor)) {
+				MMCQ.CMap colorMap = ColorThief.getColorMap(image, colorCount, 1, false);
+
+				Assertions.assertNotNull(colorMap);
+				Assertions.assertEquals(1, colorMap.size());
+				int[][] palette = colorMap.palette();
+				assertValidPalette(palette);
+				assertColorCloseTo(sourceColor, palette[0]);
+			}
+		}
+	}
+
+	@ParameterizedTest
+	@ValueSource(ints = {10, 256})
+	public void doesNotInventColorsToFillRequestedPalette(int colorCount) {
+		int[] sourceColors = {0xFFFF0000, 0xFF00FF00, 0xFF0000FF, 0xFF000000, 0xFFFFFFFF, 0xFF00FFFF};
+		try (NativeImage image = createStripedImage(sourceColors)) {
+			int[][] palette = ColorThief.getPalette(image, colorCount, 1, false);
+
+			Assertions.assertEquals(sourceColors.length, palette.length);
+			assertValidPalette(palette);
+			for (int sourceColor : sourceColors) {
+				assertPaletteContains(palette, sourceColor);
+			}
+		}
+	}
+
+	@Test
+	public void preservesDistinctDarkColorsAlongsideBrightColors() {
+		int[][] sourcePalettes = {
+			{0xFF000000, 0xFF400000, 0xFF00F0F8},
+			{0xFF000000, 0xFF400000, 0xFF00F8F0},
+			{0xFF000000, 0xFF004000, 0xFFF000F8},
+			{0xFF000000, 0xFF004000, 0xFFF800F0},
+			{0xFF000000, 0xFF000040, 0xFFF0F800},
+			{0xFF000000, 0xFF000040, 0xFFF8F000}
+		};
+		for (int[] sourceColors : sourcePalettes) {
+			try (NativeImage image = createStripedImage(sourceColors)) {
+				int[][] palette = ColorThief.getPalette(image, sourceColors.length, 1, false);
+
+				Assertions.assertEquals(sourceColors.length, palette.length);
+				assertValidPalette(palette);
+				for (int sourceColor : sourceColors) {
+					assertPaletteContains(palette, sourceColor);
+				}
+			}
+		}
+	}
+
+	@Test
+	public void returnsValidRgbColorsForGrayTextures() {
+		try (NativeImage image = createImage(0xFFF8F8F8)) {
+			fillRect(image, 0, 0, WIDTH / 2, HEIGHT, 0xFFA0A0A0);
+
+			int[][] palette = ColorThief.getPalette(image, 10, 1, true);
+
+			assertValidPalette(palette);
+			Assertions.assertEquals(2, palette.length);
+			assertPaletteContains(palette, 0xFFF8F8F8);
+			assertPaletteContains(palette, 0xFFA0A0A0);
+		}
+	}
+
+	@Test
+	public void preservesDominantColorWhenPaletteSizeIsLimited() {
+		int[] accentColors = {0xFF00FF00, 0xFF0000FF, 0xFF000000, 0xFFFFFFFF, 0xFF00FFFF};
+		try (NativeImage image = createImage(16, HEIGHT)) {
+			fillRect(image, 0, 0, 11, HEIGHT, 0xFFFF0000);
+			for (int i = 0; i < accentColors.length; i++) {
+				fillRect(image, 11 + i, 0, 1, HEIGHT, accentColors[i]);
+			}
+
+			MMCQ.CMap colorMap = ColorThief.getColorMap(image, 5, 1, false);
+
+			Assertions.assertNotNull(colorMap);
+			Assertions.assertEquals(5, colorMap.size());
+			int[][] palette = colorMap.palette();
+			assertValidPalette(palette);
+			assertColorCloseTo(0xFFFF0000, palette[0]);
 		}
 	}
 
@@ -182,10 +273,28 @@ public class ColorThiefTest {
 		return image;
 	}
 
+	private static NativeImage createStripedImage(int[] stripeColors) {
+		NativeImage image = createImage(stripeColors.length, HEIGHT);
+		for (int stripe = 0; stripe < stripeColors.length; stripe++) {
+			fillRect(image, stripe, 0, 1, HEIGHT, stripeColors[stripe]);
+		}
+		return image;
+	}
+
 	private static void fillRect(NativeImage image, int x, int y, int width, int height, int argbColor) {
 		for (int dx = 0; dx < width; dx++) {
 			for (int dy = 0; dy < height; dy++) {
 				image.setPixel(x + dx, y + dy, argbColor);
+			}
+		}
+	}
+
+	private static void assertValidPalette(int[][] palette) {
+		Assertions.assertTrue(palette.length > 0);
+		for (int[] color : palette) {
+			Assertions.assertEquals(3, color.length);
+			for (int channel : color) {
+				Assertions.assertTrue(channel >= 0 && channel <= 255, () -> "Invalid RGB channel: " + channel);
 			}
 		}
 	}
