@@ -102,6 +102,8 @@ public abstract class IngredientGridTooltipComponent<T> implements ClientTooltip
 			hoveredIndex = getIngredientIndexUnderMouse(this.mouseX, this.mouseY);
 		}
 		if (rowPixelOffset > 0) {
+			// Flush the tooltip text before item rendering can flush it inside the grid's clip.
+			guiGraphics.flush();
 			guiGraphics.enableScissor(
 				gridX,
 				gridY,
