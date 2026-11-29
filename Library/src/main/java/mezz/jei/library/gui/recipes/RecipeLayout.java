@@ -29,6 +29,8 @@ import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.recipe.category.extensions.IRecipeCategoryDecorator;
 import mezz.jei.common.Internal;
+import mezz.jei.common.gui.JeiGuiColors;
+import mezz.jei.common.gui.JeiGuiColors.GuiColor;
 import mezz.jei.common.gui.JeiTooltip;
 import mezz.jei.common.gui.elements.DrawableAnimated;
 import mezz.jei.common.gui.elements.DrawableBlank;
@@ -54,6 +56,7 @@ import mezz.jei.library.gui.widgets.ScrollGridRecipeWidget;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenPosition;
 import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.context.ContextMap;
@@ -631,6 +634,13 @@ public class RecipeLayout<R> implements IRecipeLayoutDrawable<R>, IRecipeExtrasB
 		TextWidget textWidget = new TextWidget(text, 0, 0, maxWidth, maxHeight);
 		addWidget(textWidget);
 		return textWidget;
+	}
+
+	@Override
+	public ITextWidget addCookingExperienceText(float experience, int maxWidth, int maxHeight) {
+		Component text = Component.translatable("gui.jei.category.smelting.experience", experience);
+		return addText(text, maxWidth, maxHeight)
+			.setColor(JeiGuiColors.getColor(GuiColor.RECIPE_COOKING_EXPERIENCE_TEXT));
 	}
 
 	private record RecipeSlotsView(@Unmodifiable List<IRecipeSlotView> slots) implements IRecipeSlotsView {

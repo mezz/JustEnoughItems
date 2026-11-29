@@ -188,17 +188,14 @@ public abstract class AbstractCookingCategory<T extends AbstractCookingRecipe> e
 
 	private void addExperience(IRecipeExtrasBuilder builder, float experience, boolean hasFuelOutput) {
 		if (experience > 0) {
-			Component experienceString = Component.translatable("gui.jei.category.smelting.experience", experience);
 			if (hasFuelOutput) {
-				builder.addText(experienceString, getWidth() - 42, 10)
+				builder.addCookingExperienceText(experience, getWidth() - 42, 10)
 					.setPosition(20, 0)
-					.setTextAlignment(HorizontalAlignment.CENTER)
-					.setColor(JeiGuiColors.getColor(GuiColor.RECIPE_COOKING_EXPERIENCE_TEXT));
+					.setTextAlignment(HorizontalAlignment.CENTER);
 			} else {
-				builder.addText(experienceString, getWidth() - 20, 10)
+				builder.addCookingExperienceText(experience, getWidth() - 20, 10)
 					.setPosition(0, 0, getWidth(), getHeight(), HorizontalAlignment.RIGHT, VerticalAlignment.TOP)
-					.setTextAlignment(HorizontalAlignment.RIGHT)
-					.setColor(JeiGuiColors.getColor(GuiColor.RECIPE_COOKING_EXPERIENCE_TEXT));
+					.setTextAlignment(HorizontalAlignment.RIGHT);
 			}
 		}
 	}
