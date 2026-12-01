@@ -1,6 +1,8 @@
 package mezz.jei.library.gui.recipes;
 
+import mezz.jei.api.ingredients.rendering.IIngredientRenderContext;
 import mezz.jei.api.gui.IRecipeLayoutDrawable;
+import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.drawable.IDrawableAnimated;
 import mezz.jei.api.gui.drawable.IDrawableStatic;
@@ -27,6 +29,8 @@ import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.recipe.category.extensions.IRecipeCategoryDecorator;
 import mezz.jei.common.Internal;
+import mezz.jei.common.gui.JeiGuiColors;
+import mezz.jei.common.gui.JeiGuiColors.GuiColor;
 import mezz.jei.common.gui.JeiTooltip;
 import mezz.jei.common.gui.elements.DrawableAnimated;
 import mezz.jei.common.gui.elements.DrawableBlank;
@@ -52,6 +56,7 @@ import mezz.jei.library.gui.widgets.ScrollGridRecipeWidget;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenPosition;
 import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.context.ContextMap;
@@ -228,7 +233,7 @@ public class RecipeLayout<R> implements IRecipeLayoutDrawable<R>, IRecipeExtrasB
 				// defensive push/pop to protect against recipe category drawables changing the last pose
 				poseStack.pushMatrix();
 				{
-					drawable.draw(guiGraphics);
+					drawable.draw(guiGraphics, 0, 0, IIngredientRenderContext.ICON);
 				}
 				poseStack.popMatrix();
 			}
@@ -253,53 +258,64 @@ public class RecipeLayout<R> implements IRecipeLayoutDrawable<R>, IRecipeExtrasB
 	public void drawOverlays(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
 		ensureRecipeExtrasAreCreated();
 
-		final int recipeMouseX = mouseX - area.getX();
-		final int recipeMouseY = mouseY - area.getY();
-
-		IRecipeSlotsView recipeCategorySlotsView = () -> Collections.unmodifiableList(slots);
-		RecipeSlotUnderMouse hoveredSlotResult = getSlotUnderMouse(mouseX, mouseY).orElse(null);
-
-		var poseStack = guiGraphics.pose();
-		if (hoveredSlotResult != null) {
-			IRecipeSlotDrawable hoveredSlot = hoveredSlotResult.slot();
-			hoveredSlot.drawTooltip(guiGraphics, mouseX, mouseY);
+		RecipeSlotUnderMouse hoveredSlot = getSlotUnderMouse(mouseX, mouseY).orElse(null);
+		if (hoveredSlot != null) {
+			hoveredSlot.slot().drawTooltip(guiGraphics, mouseX, mouseY);
 		} else if (isMouseOver(mouseX, mouseY)) {
-			JeiTooltip tooltip = new JeiTooltip();
-			try {
-				recipeCategory.getTooltip(tooltip, recipe, recipeCategorySlotsView, recipeMouseX, recipeMouseY);
-				for (IRecipeCategoryDecorator<R> decorator : recipeCategoryDecorators) {
-					decorator.decorateTooltips(tooltip, recipe, recipeCategory, recipeCategorySlotsView, recipeMouseX, recipeMouseY);
-				}
-			} catch (RuntimeException e) {
-				LIMITED_LOGGER.log(
-					Level.ERROR,
-					"recipe.category.tooltip.crash",
-					logger -> {
-						logger.error(
-							"Error while getting tooltip from recipe:\n{}",
-							ErrorUtil.getRecipeInfo(recipeCategory, recipe),
-							e
-						);
-					}
-				);
-			}
-
-			RecipeWidgetTooltipDispatcher.addWidgetTooltips(
-				tooltip,
-				allWidgets,
-				recipeMouseX,
-				recipeMouseY,
-				area.width(),
-				area.height()
-			);
-
-			if (tooltip.isEmpty() && shapelessIcon != null) {
-				if (shapelessIcon.isMouseOver(recipeMouseX, recipeMouseY)) {
-					shapelessIcon.addTooltip(tooltip);
-				}
-			}
-			tooltip.draw(guiGraphics, mouseX, mouseY);
+			getRecipeTooltip(mouseX, mouseY).draw(guiGraphics, mouseX, mouseY);
 		}
+	}
+
+	@Override
+	public void getTooltip(ITooltipBuilder tooltip, double mouseX, double mouseY) {
+		ensureRecipeExtrasAreCreated();
+		RecipeSlotUnderMouse hoveredSlot = getSlotUnderMouse(mouseX, mouseY).orElse(null);
+		if (hoveredSlot != null) {
+			hoveredSlot.slot().getTooltip(tooltip);
+		} else if (isMouseOver(mouseX, mouseY)) {
+			getRecipeTooltip(mouseX, mouseY).copyTo(tooltip);
+		}
+	}
+
+	private JeiTooltip getRecipeTooltip(double mouseX, double mouseY) {
+		double recipeMouseX = mouseX - area.getX();
+		double recipeMouseY = mouseY - area.getY();
+		IRecipeSlotsView recipeCategorySlotsView = () -> Collections.unmodifiableList(slots);
+		JeiTooltip tooltip = new JeiTooltip();
+		try {
+			recipeCategory.getTooltip(tooltip, recipe, recipeCategorySlotsView, recipeMouseX, recipeMouseY);
+			for (IRecipeCategoryDecorator<R> decorator : recipeCategoryDecorators) {
+				decorator.decorateTooltips(tooltip, recipe, recipeCategory, recipeCategorySlotsView, recipeMouseX, recipeMouseY);
+			}
+		} catch (RuntimeException e) {
+			LIMITED_LOGGER.log(
+				Level.ERROR,
+				"recipe.category.tooltip.crash",
+				logger -> {
+					logger.error(
+						"Error while getting tooltip from recipe:\n{}",
+						ErrorUtil.getRecipeInfo(recipeCategory, recipe),
+						e
+					);
+				}
+			);
+		}
+
+		RecipeWidgetTooltipDispatcher.addWidgetTooltips(
+			tooltip,
+			allWidgets,
+			recipeMouseX,
+			recipeMouseY,
+			area.width(),
+			area.height()
+		);
+
+		if (tooltip.isEmpty() && shapelessIcon != null) {
+			if (shapelessIcon.isMouseOver(recipeMouseX, recipeMouseY)) {
+				shapelessIcon.addTooltip(tooltip);
+			}
+		}
+		return tooltip;
 	}
 
 	@Override
@@ -381,8 +397,19 @@ public class RecipeLayout<R> implements IRecipeLayoutDrawable<R>, IRecipeExtrasB
 	}
 
 	@Override
+	public List<IRecipeWidget> getWidgets() {
+		ensureRecipeExtrasAreCreated();
+		return List.copyOf(allWidgets);
+	}
+
+	@Override
 	public R getRecipe() {
 		return recipe;
+	}
+
+	@Override
+	public boolean isShapeless() {
+		return shapelessIcon != null;
 	}
 
 	@Override
@@ -607,6 +634,13 @@ public class RecipeLayout<R> implements IRecipeLayoutDrawable<R>, IRecipeExtrasB
 		TextWidget textWidget = new TextWidget(text, 0, 0, maxWidth, maxHeight);
 		addWidget(textWidget);
 		return textWidget;
+	}
+
+	@Override
+	public ITextWidget addCookingExperienceText(float experience, int maxWidth, int maxHeight) {
+		Component text = Component.translatable("gui.jei.category.smelting.experience", experience);
+		return addText(text, maxWidth, maxHeight)
+			.setColor(JeiGuiColors.getColor(GuiColor.RECIPE_COOKING_EXPERIENCE_TEXT));
 	}
 
 	private record RecipeSlotsView(@Unmodifiable List<IRecipeSlotView> slots) implements IRecipeSlotsView {

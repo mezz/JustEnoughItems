@@ -1,5 +1,4 @@
 import mezz.jei.gradle.dependencyInfo
-import mezz.jei.gradle.externalSourceSetClasspath
 import mezz.jei.gradle.mezzConfigDependency
 import mezz.jei.gradle.mezzConfigGuiDependency
 import mezz.jei.gradle.gradleProperty
@@ -21,10 +20,6 @@ plugins {
 	id("me.modmuss50.mod-publish-plugin")
 	id("net.neoforged.moddev")
 	id("net.mezzdev.modshade")
-}
-
-repositories {
-	google { content { includeModule("com.android.tools", "r8") } }
 }
 
 configurations.configureEach {
@@ -98,6 +93,7 @@ sourceSets {
 		runtimeClasspath += sourceSets.main.get().output
 	}
 	create("clientGameTest") {
+		compileClasspath += sourceSets.main.get().output
 		java.srcDir(commonClientTestFixturesSource)
 	}
 }
@@ -168,6 +164,7 @@ val clientRecipeSyncTestProperty = "jei.clientRecipeSyncTest"
 val clientRecipeSyncTestRunName = "clientRecipeSyncTest"
 val clientResourcePackName = "jei-client-test-pack"
 val clientRecipeSyncTestCaseRuns = listOf(
+	"clientInspectionTest" to "inspection",
 	"clientRecipeSyncSingleplayer" to "singleplayer",
 	"clientRecipeSyncNeoForgeServerWithJei" to "neoforgeServerWithJei",
 	"clientRecipeSyncNeoForgeServerWithoutJei" to "neoforgeServerWithoutJei",
@@ -196,15 +193,10 @@ dependencies {
 	runtimeOnly(mezzConfigDependency("neoforge"))
 	compileOnly(mezzConfigGuiApiDependency)
 	add(mezzConfigGuiRuntime.name, mezzConfigGuiNeoForgeDependency)
-	jarJar(mezzConfigDependency("neoforge")) {
-		version {
-			strictly(gradleProperty("mezzConfigVersionRange"))
-			prefer(gradleProperty("mezzConfigVersion"))
-		}
-	}
 	"gameTestRuntimeOnly"(mezzConfigDependency("neoforge"))
 	"clientGameTestRuntimeOnly"(mezzConfigDependency("neoforge"))
 	testImplementation(mezzConfigApiDependency)
+	testImplementation(mezzConfigDependency("neoforge"))
 	testImplementation(mezzConfigGuiApiDependency)
 	implementation(apiSourceSet.output)
 	implementation(project(path = ":Common", configuration = "apiClassesElements"))
@@ -378,7 +370,7 @@ val copyClientResourcePackTasks = clientRecipeSyncRuns.associate { (runName, _) 
 	runName to tasks.register<Sync>("copy${capitalizedRunName(runName)}ResourcePack") {
 		from(layout.projectDirectory.file("src/clientGameTest/templates/resourcepacks/$clientResourcePackName/pack.mcmeta"))
 		// Override JEI's 16x16 config button with an existing 32x32 texture to catch stale atlas coordinates.
-		from(commonProjectDirectory.file("src/main/resources/assets/jei/textures/gui/sprites/icons/shapeless_icon.png")) {
+		from(commonProjectDirectory.file("src/main/resources/assets/jei/textures/gui/sprites/icons/shapeless_icon_v2.png")) {
 			into("assets/jei/textures/gui/sprites/icons")
 			rename { "config_button.png" }
 		}
@@ -429,23 +421,7 @@ tasks.named<ProcessResources>(sourceSets.main.get().processResourcesTaskName) {
 	from(commonProjectDirectory.dir("build/generated/resources/jeiGuiColors"))
 }
 
-// Shared API annotations are compile-only and absent from the loader runtime classpath.
-val r8Libraries = configurations.create("r8Libraries") {
-	isCanBeConsumed = false
-	isCanBeResolved = true
-}
-dependencies {
-	add(r8Libraries.name, "com.google.code.findbugs:jsr305:3.0.2")
-}
-
-val r8LibraryClasspath = externalSourceSetClasspath(listOf(sourceSets.main.get(), apiSourceSet))
-
 val shadedJar = modShade.shadeJar()
-shadedJar.configure {
-	shrink.set(true)
-	shrinkLibraryClasspath.setFrom(r8LibraryClasspath.minus(project.files(configurations)), r8Libraries)
-	shrinkRuleFiles.from(isolatedProjectDirectory(":").file("config/lucene-r8.pro"))
-}
 apply(from = "../gradle/verify-jar-bytecode.gradle")
 val shadedSourcesJar = modShade.shadeSourcesJar()
 

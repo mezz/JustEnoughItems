@@ -1,5 +1,6 @@
 package mezz.jei.gui.overlay.ingredients;
 
+import mezz.jei.api.gui.buttons.ButtonSnapshot;
 import mezz.jei.api.gui.placement.VerticalAlignment;
 import mezz.jei.api.ingredients.IIngredientType;
 import mezz.jei.api.runtime.IIngredientManager;
@@ -30,6 +31,7 @@ import mezz.jei.gui.overlay.elements.IElement;
 import mezz.jei.gui.util.CommandUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import org.jspecify.annotations.Nullable;
 
@@ -280,6 +282,7 @@ public class IngredientGridWithNavigation implements IIngredientListOverlayConte
 		return this.backgroundArea;
 	}
 
+	@Override
 	public ImmutableRect2i getIngredientGridArea() {
 		updateLayoutIfDirty();
 		return this.ingredientGrid.getArea();
@@ -296,14 +299,46 @@ public class IngredientGridWithNavigation implements IIngredientListOverlayConte
 		return this.slotBackgroundArea;
 	}
 
+	@Override
+	public int getPageIndex() {
+		updateLayoutIfDirty();
+		if (!active) {
+			return 0;
+		}
+		return controller.getPageNumber();
+	}
+
+	@Override
+	public int getPageCount() {
+		updateLayoutIfDirty();
+		if (!active) {
+			return 0;
+		}
+		return controller.getPageCount();
+	}
+
+	@Override
 	public ImmutableRect2i getNextPageButtonArea() {
 		updateLayoutIfDirty();
 		return this.navigation.getNextButtonArea();
 	}
 
+	@Override
+	public ButtonSnapshot getNextButton(boolean visible) {
+		updateLayoutIfDirty();
+		return navigation.getNextButton(active && visible);
+	}
+
+	@Override
 	public ImmutableRect2i getBackButtonArea() {
 		updateLayoutIfDirty();
 		return this.navigation.getBackButtonArea();
+	}
+
+	@Override
+	public ButtonSnapshot getBackButton(boolean visible) {
+		updateLayoutIfDirty();
+		return navigation.getBackButton(active && visible);
 	}
 
 	public IPaged getPageDelegate() {
@@ -376,6 +411,22 @@ public class IngredientGridWithNavigation implements IIngredientListOverlayConte
 	}
 
 	@Override
+	public GuiEventListener createKeyboardNavigation(BooleanSupplier active) {
+		return new IngredientGridKeyboardNavigation(ingredientGrid, controller, active);
+	}
+
+	@Override
+	public boolean selectKeyboardIngredient(IElement<?> ingredient) {
+		if (!ingredientSource.getElements().contains(ingredient)) {
+			return false;
+		}
+		updateLayoutIfDirty();
+		controller.updateLayoutKeepingPageAnchorVisible(ingredient);
+		ingredientGrid.select(ingredient);
+		return ingredientGrid.getFocusedSlot().isPresent();
+	}
+
+	@Override
 	public void registerInputCommands(InputCommands commands, IInternalKeyMappings keys, BooleanSupplier active) {
 		controller.registerInputCommands(commands, keys, active);
 	}
@@ -387,6 +438,17 @@ public class IngredientGridWithNavigation implements IIngredientListOverlayConte
 			return Stream.empty();
 		}
 		return this.ingredientGrid.getIngredientUnderMouse(mouseX, mouseY)
+			.map(this.controller::createPageAnchorIngredient);
+	}
+
+	@Override
+	public Stream<IClickableIngredientInternal<?>> getKeyboardFocusedIngredients() {
+		updateLayoutIfDirty();
+		if (!this.active) {
+			return Stream.empty();
+		}
+		return this.ingredientGrid.getFocusedSlot().stream()
+			.flatMap(slot -> slot.getClickableIngredient().stream())
 			.map(this.controller::createPageAnchorIngredient);
 	}
 
@@ -415,6 +477,8 @@ public class IngredientGridWithNavigation implements IIngredientListOverlayConte
 
 	@Override
 	public void close() {
+		// Discard the previous screen's area so source changes cannot reopen a closed grid.
+		this.availableArea = null;
 		clearLayout();
 		this.ghostIngredientDragManager.stopDrag();
 	}

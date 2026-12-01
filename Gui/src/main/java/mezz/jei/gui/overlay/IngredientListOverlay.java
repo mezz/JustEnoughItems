@@ -1,5 +1,6 @@
 package mezz.jei.gui.overlay;
 
+import mezz.jei.api.gui.buttons.ButtonSnapshot;
 import mezz.jei.api.ingredients.IIngredientType;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.runtime.IIngredientListOverlay;
@@ -19,6 +20,7 @@ import mezz.jei.gui.elements.IconButton;
 import mezz.jei.gui.filter.IFilterTextSource;
 import mezz.jei.gui.input.DragSource;
 import mezz.jei.gui.input.GuiTextFieldFilter;
+import mezz.jei.gui.input.focus.GuiKeyboardFocus;
 import mezz.jei.gui.input.IClickableIngredientInternal;
 import mezz.jei.gui.input.IDraggableIngredientInternal;
 import mezz.jei.gui.input.IRecipeFocusSource;
@@ -26,12 +28,15 @@ import mezz.jei.gui.input.InputArea;
 import mezz.jei.gui.input.InputCommands;
 import mezz.jei.gui.input.handlers.SearchInputLayer;
 import mezz.jei.gui.overlay.bookmarks.history.LookupHistoryOverlay;
+import mezz.jei.gui.overlay.elements.IElement;
 import mezz.jei.gui.overlay.ingredients.IIngredientGridSource;
 import mezz.jei.gui.overlay.ingredients.IIngredientListOverlayContents;
 import mezz.jei.gui.overlay.ingredients.IngredientGridBackgroundRenderer;
 import mezz.jei.gui.search.ISearchCompletionProvider;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import org.jspecify.annotations.Nullable;
@@ -52,6 +57,8 @@ public class IngredientListOverlay implements IIngredientListOverlay, IRecipeFoc
 	private final GuiPropertiesCache<Screen> guiPropertiesCache;
 	private final IngredientGridBackgroundRenderer backgroundRenderer;
 	private final GuiTextFieldFilter searchField;
+	private final GuiKeyboardFocus keyboardFocus = new GuiKeyboardFocus();
+	private final GuiEventListener keyboardNavigation;
 	private final SearchInputLayer searchInputLayer;
 	private final IngredientListOverlayController controller;
 	private boolean screenPropertiesDirty;
@@ -79,9 +86,14 @@ public class IngredientListOverlay implements IIngredientListOverlay, IRecipeFoc
 		this.toggleState = toggleState;
 		this.clientConfig = clientConfig;
 
-		this.searchField = new GuiTextFieldFilter(contents::isEmpty, clientConfig, searchCompletionProvider);
-		this.searchInputLayer = new SearchInputLayer(this.searchField, this::isSearchDisplayed);
-		this.configButtonController = new ConfigButtonController(this::isSearchDisplayed, this::isListHiddenWhenNotSearching, clientConfig.hideIngredientsWhenNotSearching(), toggleState, keyBindings);
+		this.searchField = new GuiTextFieldFilter(contents::isEmpty, clientConfig, searchCompletionProvider, keyboardFocus);
+		this.keyboardNavigation = contents.createKeyboardNavigation(this::isListDisplayed);
+		this.searchInputLayer = new SearchInputLayer(this.searchField, this::isSearchDisplayed, () -> {
+			if (!contents.isEmpty()) {
+				keyboardFocus.focus(keyboardNavigation);
+			}
+		});
+		this.configButtonController = new ConfigButtonController(this::isSearchDisplayed, this::isListHiddenWhenNotSearching, clientConfig.hideIngredientsWhenNotSearching(), toggleState, keyBindings, this::getConfigButtonArea, this::isQuickConfigAvailable);
 		this.configButton = new IconButton(configButtonController);
 		this.controller = IngredientListOverlayController.create(
 			this.guiPropertiesCache,
@@ -113,6 +125,51 @@ public class IngredientListOverlay implements IIngredientListOverlay, IRecipeFoc
 	public boolean isListDisplayed() {
 		updateScreenPropertiesIfDirty();
 		return this.controller.isListDisplayed();
+	}
+
+	@Override
+	public boolean hasRoom() {
+		updateScreenPropertiesIfDirty();
+		return contents.hasRoom();
+	}
+
+	@Override
+	public ScreenRectangle getBounds() {
+		updateScreenPropertiesIfDirty();
+		return contents.getBackgroundArea().toScreenRectangle();
+	}
+
+	@Override
+	public ScreenRectangle getGridBounds() {
+		updateScreenPropertiesIfDirty();
+		return contents.getIngredientGridArea().toScreenRectangle();
+	}
+
+	@Override
+	public int getPageIndex() {
+		updateScreenPropertiesIfDirty();
+		return contents.getPageIndex();
+	}
+
+	@Override
+	public int getPageCount() {
+		updateScreenPropertiesIfDirty();
+		return contents.getPageCount();
+	}
+
+	@Override
+	public ButtonSnapshot getNextButton() {
+		return contents.getNextButton(isListDisplayed());
+	}
+
+	@Override
+	public ButtonSnapshot getBackButton() {
+		return contents.getBackButton(isListDisplayed());
+	}
+
+	public Optional<ButtonSnapshot> getConfigButton() {
+		updateScreenPropertiesIfDirty();
+		return Optional.of(configButton.getSnapshot(controller.hasValidScreen()));
 	}
 
 	/** Returns whether automatic compacting is enabled and full effect bars would overlap this overlay. */
@@ -183,6 +240,14 @@ public class IngredientListOverlay implements IIngredientListOverlay, IRecipeFoc
 		return this.searchInputLayer;
 	}
 
+	private ImmutableRect2i getConfigButtonArea() {
+		return configButton.getArea();
+	}
+
+	private boolean isQuickConfigAvailable() {
+		return controller.hasValidScreen() && toggleState.isOverlayEnabled();
+	}
+
 	public void drawScreen(Minecraft minecraft, GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
 		updateScreenPropertiesIfDirty();
 		drawBackground(guiGraphics);
@@ -226,8 +291,8 @@ public class IngredientListOverlay implements IIngredientListOverlay, IRecipeFoc
 			this.searchField.extractForegroundRenderState(guiGraphics, mouseX, mouseY, partialTicks);
 		}
 		if (this.controller.hasValidScreen()) {
+			this.configButton.setForcePressed(configButtonController.isQuickMenuOpen());
 			this.configButton.draw(guiGraphics, mouseX, mouseY, partialTicks);
-
 		}
 		if (this.controller.hasValidScreen() && toggleState.isOverlayEnabled()) {
 			this.lookupHistoryOverlay.draw(minecraft, guiGraphics, mouseX, mouseY, partialTicks);
@@ -278,6 +343,14 @@ public class IngredientListOverlay implements IIngredientListOverlay, IRecipeFoc
 	}
 
 	@Override
+	public Stream<IClickableIngredientInternal<?>> getKeyboardFocusedIngredients() {
+		if (isListDisplayed()) {
+			return this.contents.getKeyboardFocusedIngredients();
+		}
+		return Stream.empty();
+	}
+
+	@Override
 	public boolean isMouseOver(double mouseX, double mouseY) {
 		updateScreenPropertiesIfDirty();
 		if (!this.controller.hasValidScreen()) {
@@ -307,6 +380,23 @@ public class IngredientListOverlay implements IIngredientListOverlay, IRecipeFoc
 		return Stream.empty();
 	}
 
+	public GuiKeyboardFocus getKeyboardFocus() {
+		return keyboardFocus;
+	}
+
+	/** Remembers the active ingredient selection for returning from the recipe screen. */
+	public Runnable captureKeyboardSelection() {
+		IElement<?> selected = contents.getKeyboardFocusedIngredients()
+			.findFirst()
+			.map(IClickableIngredientInternal::getElement)
+			.orElse(null);
+		return () -> {
+			if (selected != null && isListDisplayed() && contents.selectKeyboardIngredient(selected)) {
+				keyboardFocus.focus(keyboardNavigation);
+			}
+		};
+	}
+
 	/** Creates this overlay's controls, shortcuts, and ingredient drag sources. */
 	public InputArea createInputArea(IInternalKeyMappings keys) {
 		InputCommands commands = new InputCommands();
@@ -314,6 +404,7 @@ public class IngredientListOverlay implements IIngredientListOverlay, IRecipeFoc
 		return InputArea.builder("Ingredients", this)
 			.blockUnhandledMouseInput()
 			.controls(createInputHandler(keys))
+			.keyboardNavigation(keyboardNavigation)
 			.commands(commands)
 			.dragSources(createDragSources())
 			.build();

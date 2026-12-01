@@ -3,6 +3,8 @@ package mezz.jei.neoforge.tests.client;
 import mezz.jei.common.Internal;
 import mezz.jei.common.network.ClientConnectionHelper;
 import mezz.jei.test.lib.JUnitXmlTestReporter;
+import mezz.jei.test.client.SpriteRenderingTest;
+import mezz.jei.test.client.FakeMenuClientTest;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.RegistrySetBuilder;
@@ -72,6 +74,8 @@ public final class JeiNeoForgeClientRecipeSyncTests {
 		try {
 			JeiNeoForgeClientResourceTests.run();
 			LOGGER.info("JEI NeoForge client resource test passed");
+			JUnitXmlTestReporter.runAndReport("neoforge-client-rendering", "arrowSprites", () -> ClientTestUtil.runOnClient(SpriteRenderingTest::run, Duration.ofSeconds(30)));
+			LOGGER.info("JEI NeoForge arrow rendering test passed");
 			testName = TestCase.fromSystemPropertyId();
 			for (TestCase currentTestCase : TestCase.fromSystemProperty()) {
 				testName = currentTestCase.displayName;
@@ -91,8 +95,12 @@ public final class JeiNeoForgeClientRecipeSyncTests {
 	}
 
 	private static void runSingleplayerTestCase(String name, Runnable assertions) {
+		runSingleplayerTestCase(name, GameType.CREATIVE, assertions);
+	}
+
+	private static void runSingleplayerTestCase(String name, GameType gameType, Runnable assertions) {
 		LOGGER.info("Starting JEI NeoForge client recipe sync test: {}", name);
-		try (SingleplayerWorld ignored = SingleplayerWorld.create()) {
+		try (SingleplayerWorld ignored = SingleplayerWorld.create(gameType)) {
 			assertions.run();
 		}
 		assertJeiClientStateCleared(name);
@@ -310,12 +318,25 @@ public final class JeiNeoForgeClientRecipeSyncTests {
 	}
 
 	private enum TestCase {
+		INSPECTION("inspection", "NeoForge inspection API") {
+			@Override
+			public void run() {
+				runSingleplayerTestCase(displayName(), GameType.SURVIVAL, () -> {
+					assertSyncedRecipesFromSingleplayer();
+					RecipeIngredientNavigationTest.run();
+					JeiNeoForgeInspectionTests.run();
+				});
+			}
+		},
 		SINGLEPLAYER("singleplayer", "NeoForge singleplayer") {
 			@Override
 			public void run() {
 				runSingleplayerTestCase(displayName(), () -> {
 					assertSyncedRecipesFromSingleplayer();
 					JeiNeoForgeClientTextInputTests.run();
+					FakeMenuClientTest.run(ClientTestUtil::runOnClient, condition -> ClientTestUtil.waitUntil(
+						() -> ClientTestUtil.computeOnClient(condition::test), ASSERTION_TIMEOUT, () -> "Timed out waiting for fake-menu player replacement"
+					));
 				});
 			}
 		},
@@ -394,12 +415,12 @@ public final class JeiNeoForgeClientRecipeSyncTests {
 			this.levelId = levelId;
 		}
 
-		public static SingleplayerWorld create() {
+		public static SingleplayerWorld create(GameType gameType) {
 			String levelId = "jei-client-test-" + UUID.randomUUID();
 			ClientTestUtil.runOnClient(client -> {
 				LevelSettings levelSettings = new LevelSettings(
 					"JEI Client Test",
-					GameType.CREATIVE,
+					gameType,
 					LevelSettings.DifficultySettings.DEFAULT,
 					true,
 					WorldDataConfiguration.DEFAULT

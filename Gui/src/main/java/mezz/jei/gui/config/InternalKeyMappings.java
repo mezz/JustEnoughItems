@@ -44,6 +44,8 @@ public final class InternalKeyMappings implements IInternalKeyMappings {
 	private final IJeiKeyMappingInternal toggleBookmarkOverlay;
 	private final IJeiKeyMappingInternal transferRecipeBookmark;
 	private final IJeiKeyMappingInternal maxTransferRecipeBookmark;
+	private final IJeiKeyMappingInternal transferRecipeGui;
+	private final IJeiKeyMappingInternal maxTransferRecipeGui;
 	private final IJeiKeyMappingInternal quickMove;
 	private final IJeiKeyMappingInternal shareToChat;
 
@@ -186,6 +188,16 @@ public final class InternalKeyMappings implements IInternalKeyMappings {
 			.buildMouseLeft()
 			.register(registerMethod);
 
+		transferRecipeGui = recipeGui.createMapping("key.jei.transferRecipeGui")
+			.setContext(JeiKeyConflictContext.GUI)
+			.buildUnbound()
+			.register(registerMethod);
+
+		maxTransferRecipeGui = recipeGui.createMapping("key.jei.maxTransferRecipeGui")
+			.setContext(JeiKeyConflictContext.GUI)
+			.buildUnbound()
+			.register(registerMethod);
+
 		quickMove = mouseHover.createMapping("key.jei.quickMove")
 			.setContext(JeiKeyConflictContext.JEI_GUI_HOVER)
 			.setModifier(JeiKeyModifier.SHIFT)
@@ -205,11 +217,13 @@ public final class InternalKeyMappings implements IInternalKeyMappings {
 
 		previousSearch = search.createMapping("key.jei.previousSearch")
 			.setContext(JeiKeyConflictContext.JEI_GUI_FOCUSED_SEARCH)
+			.setModifier(JeiKeyModifier.ALT)
 			.buildKeyboardKey(InputConstants.KEY_UP)
 			.register(registerMethod);
 
 		nextSearch = search.createMapping("key.jei.nextSearch")
 			.setContext(JeiKeyConflictContext.JEI_GUI_FOCUSED_SEARCH)
+			.setModifier(JeiKeyModifier.ALT)
 			.buildKeyboardKey(InputConstants.KEY_DOWN)
 			.register(registerMethod);
 
@@ -343,6 +357,8 @@ public final class InternalKeyMappings implements IInternalKeyMappings {
 				bookmark,
 				transferRecipeBookmark,
 				maxTransferRecipeBookmark,
+				transferRecipeGui,
+				maxTransferRecipeGui,
 				quickMove,
 				shareToChat,
 				toggleOverlay,
@@ -517,6 +533,16 @@ public final class InternalKeyMappings implements IInternalKeyMappings {
 	@Override
 	public IJeiKeyMapping getMaxTransferRecipeBookmark() {
 		return maxTransferRecipeBookmark;
+	}
+
+	@Override
+	public IJeiKeyMapping getTransferRecipeGui() {
+		return transferRecipeGui;
+	}
+
+	@Override
+	public IJeiKeyMapping getMaxTransferRecipeGui() {
+		return maxTransferRecipeGui;
 	}
 
 	@Override

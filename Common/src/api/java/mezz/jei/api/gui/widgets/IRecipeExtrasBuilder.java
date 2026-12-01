@@ -267,4 +267,15 @@ public interface IRecipeExtrasBuilder {
 	 * @since 19.19.1
 	 */
 	ITextWidget addText(List<FormattedText> text, int maxWidth, int maxHeight);
+
+	/**
+	 * Add a localized cooking experience label using JEI's configured cooking experience text color.
+	 *
+	 * @param experience the amount of experience to display
+	 * @param maxWidth the maximum width of the text area in pixels
+	 * @param maxHeight the maximum height of the text area in pixels
+	 * @return the text widget, which can be positioned and aligned in the recipe layout
+	 * @since 31.24.0
+	 */
+	ITextWidget addCookingExperienceText(float experience, int maxWidth, int maxHeight);
 }

@@ -56,6 +56,7 @@ import mezz.jei.gui.input.IDraggableIngredientInternal;
 import mezz.jei.gui.input.IRecipeFocusSource;
 import mezz.jei.gui.input.InputArea;
 import mezz.jei.gui.input.InputCommands;
+import mezz.jei.gui.overlay.IngredientListOverlay;
 import mezz.jei.gui.overlay.bookmarks.history.LookupHistory;
 import mezz.jei.gui.recipes.lookups.IFocusedRecipes;
 import mezz.jei.gui.recipes.lookups.StaticFocusedRecipes;
@@ -86,6 +87,7 @@ public class RecipesGui extends Screen implements IRecipesGui, IRecipeFocusSourc
 	private final IInternalKeyMappings keyBindings;
 	private final BookmarkList bookmarks;
 	private final IFocusFactory focusFactory;
+	private final IngredientListOverlay ingredientListOverlay;
 
 	private int headerHeight;
 
@@ -111,6 +113,7 @@ public class RecipesGui extends Screen implements IRecipesGui, IRecipeFocusSourc
 	private final InteractiveIngredientTooltipController interactiveIngredientTooltipController;
 
 	private @Nullable Screen parentScreen;
+	private Runnable restoreParentSelection = () -> {};
 	/**
 	 * The GUI tries to size itself to this ideal area.
 	 * This is a stable place to anchor buttons so that
@@ -137,11 +140,13 @@ public class RecipesGui extends Screen implements IRecipesGui, IRecipeFocusSourc
 		LookupHistory lookupHistory,
 		IGuiHelper guiHelper,
 		BookmarkFactory bookmarkFactory,
-		FocusUtil focusUtil
+		FocusUtil focusUtil,
+		IngredientListOverlay ingredientListOverlay
 	) {
 		super(Component.literal("Recipes"));
 		this.bookmarks = bookmarks;
 		this.keyBindings = keyBindings;
+		this.ingredientListOverlay = ingredientListOverlay;
 		this.logic = new RecipeGuiLogic(
 			recipeManager,
 			ingredientManager,
@@ -638,6 +643,7 @@ public class RecipesGui extends Screen implements IRecipesGui, IRecipeFocusSourc
 		commands.add("Previous Recipe Page", keys.getPreviousRecipePage(), this::isOpen, logic::previousPage);
 	}
 
+	@Override
 	public boolean isOpen() {
 		return minecraft.gui.screen() == this;
 	}
@@ -645,15 +651,18 @@ public class RecipesGui extends Screen implements IRecipesGui, IRecipeFocusSourc
 	private void reopenIfOpen() {
 		if (resizeDrag == null && isOpen() && minecraft != null) {
 			Screen currentParentScreen = parentScreen;
+			Runnable restoreSelection = restoreParentSelection;
 			minecraft.gui.setScreen(currentParentScreen);
 			parentScreen = currentParentScreen;
 			open();
+			restoreParentSelection = restoreSelection;
 		}
 	}
 
 	private void open() {
 		if (!isOpen()) {
 			parentScreen = minecraft.gui.screen();
+			restoreParentSelection = ingredientListOverlay.captureKeyboardSelection();
 		}
 		minecraft.gui.setScreen(this);
 	}
@@ -671,9 +680,12 @@ public class RecipesGui extends Screen implements IRecipesGui, IRecipeFocusSourc
 		resizeDrag = null;
 		inputHandler.resetInput();
 		if (isOpen()) {
+			Runnable restoreSelection = restoreParentSelection;
+			restoreParentSelection = () -> {};
 			minecraft.gui.setScreen(parentScreen);
 			parentScreen = null;
 			logic.clearHistory();
+			restoreSelection.run();
 			return;
 		}
 		super.onClose();
@@ -688,12 +700,50 @@ public class RecipesGui extends Screen implements IRecipesGui, IRecipeFocusSourc
 	}
 
 	@Override
+	public List<IFocus<?>> getFocuses() {
+		if (isOpen()) {
+			return logic.getFocuses();
+		}
+		return List.of();
+	}
+
+	@Override
 	public void showTypes(List<IRecipeType<?>> recipeTypes) {
 		ErrorUtil.checkNotEmpty(recipeTypes, "recipeTypes");
 
 		if (logic.showCategories(recipeTypes)) {
 			open();
 		}
+	}
+
+	@Override
+	public List<IRecipeCategory<?>> getRecipeCategories() {
+		if (isOpen()) {
+			return List.copyOf(logic.getRecipeCategories());
+		}
+		return List.of();
+	}
+
+	@Override
+	public Optional<IRecipeCategory<?>> getSelectedRecipeCategory() {
+		if (isOpen()) {
+			return Optional.of(logic.getSelectedRecipeCategory());
+		}
+		return Optional.empty();
+	}
+
+	@Override
+	public boolean setRecipeCategory(IRecipeType<?> recipeType) {
+		ErrorUtil.checkNotNull(recipeType, "recipeType");
+		if (isOpen()) {
+			for (IRecipeCategory<?> category : logic.getRecipeCategories()) {
+				if (category.getRecipeType().equals(recipeType)) {
+					logic.setRecipeCategory(category);
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	@Override
@@ -706,6 +756,30 @@ public class RecipesGui extends Screen implements IRecipesGui, IRecipeFocusSourc
 		if (logic.showRecipes(focusedRecipes, checkedFocuses)) {
 			open();
 		}
+	}
+
+	@Override
+	public int getPageIndex() {
+		if (isOpen()) {
+			return logic.getPageIndex();
+		}
+		return -1;
+	}
+
+	@Override
+	public int getPageCount() {
+		if (isOpen()) {
+			return logic.getPageCount();
+		}
+		return 0;
+	}
+
+	@Override
+	public List<IRecipeLayoutDrawable<?>> getVisibleRecipeLayouts() {
+		if (isOpen()) {
+			return layouts.getVisibleRecipeLayouts();
+		}
+		return List.of();
 	}
 
 	@Override
@@ -950,5 +1024,4 @@ public class RecipesGui extends Screen implements IRecipesGui, IRecipeFocusSourc
 			return false;
 		}
 	}
-
 }

@@ -91,7 +91,7 @@ public class JeiTooltip implements ITooltipBuilder {
 		return createKeyUsageComponent(translationKey, keyMapping.getTranslatedKeyMessage().copy());
 	}
 
-	private static MutableComponent createKeyUsageComponent(String translationKey, MutableComponent keyMapping) {
+	public static MutableComponent createKeyUsageComponent(String translationKey, MutableComponent keyMapping) {
 		Component boldKeyMapping = keyMapping.withStyle(ChatFormatting.BOLD);
 		return Component.translatable(translationKey, boldKeyMapping)
 			.withStyle(ChatFormatting.ITALIC)
@@ -113,6 +113,14 @@ public class JeiTooltip implements ITooltipBuilder {
 	@Override
 	public List<Either<FormattedText, TooltipComponent>> getLines() {
 		return lines;
+	}
+
+	public void copyTo(ITooltipBuilder tooltip) {
+		tooltip.getLines().addAll(lines);
+		tooltip.getLines().addAll(ingredientTooltipFooter);
+		if (typedIngredient != null) {
+			tooltip.setIngredient(typedIngredient);
+		}
 	}
 
 	public void addAll(JeiTooltip tooltip) {
@@ -198,7 +206,7 @@ public class JeiTooltip implements ITooltipBuilder {
 		draw(guiGraphics, x, y, typedIngredient, ingredientRenderer, ingredientManager, null);
 	}
 
-	private <T> void draw(
+	public <T> void draw(
 		GuiGraphicsExtractor guiGraphics,
 		int x,
 		int y,

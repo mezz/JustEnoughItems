@@ -2,11 +2,11 @@ package mezz.jei.fabric.test;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import mezz.jei.common.Internal;
-import mezz.jei.common.util.ReflectionUtil;
 import mezz.jei.gui.input.GuiTextFieldFilter;
 import mezz.jei.gui.overlay.IngredientListOverlay;
 import mezz.jei.test.client.ImeTextInputTestUtil;
 import mezz.jei.test.client.PreeditBlockingContainerScreen;
+import mezz.jei.test.client.ReflectionUtil;
 import mezz.jei.test.lib.JUnitXmlTestReporter;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -66,9 +66,9 @@ public class JeiFabricTextInputClientGameTest implements FabricClientGameTest {
 					.orElseThrow(() -> new AssertionError("Expected JEI's ingredient overlay to contain a search field."));
 
 				ImeTextInputTestUtil.assertContainerTextInputFocused(client, testScreen);
-				searchField.setFocused(true);
+				searchField.focus();
 				ImeTextInputTestUtil.assertSearchFieldTookTextInputFocus(client, testScreen, searchField);
-				searchField.setFocused(false);
+				searchField.clearFocus();
 				testScreen.setFocused(null);
 
 				CreativeModeInventoryScreen creativeScreen = ImeTextInputTestUtil.openCreativeSearchWithTextInputFocused(client, searchField);
@@ -102,9 +102,14 @@ public class JeiFabricTextInputClientGameTest implements FabricClientGameTest {
 						throw new AssertionError("Expected this regression test to cover a screen that blocks normal preedit dispatch.");
 					}
 
-					searchField.setFocused(false);
+					searchField.clearFocus();
 					focusSearchWithHotkey(
-						client.keyboardHandler, client.getWindow().handle(), () -> ImeTextInputTestUtil.typePlainText(client.keyboardHandler, client.getWindow().handle(), searchField)
+						client.keyboardHandler, client.getWindow().handle(), () -> {
+							ImeTextInputTestUtil.invokeKeyRelease(client.keyboardHandler, client.getWindow().handle(), new KeyEvent(KEY_CODE_F, 'f', 0));
+							ImeTextInputTestUtil.typeImeText(client.keyboardHandler, client.getWindow().handle(), searchField);
+							ImeTextInputTestUtil.assertImeInputAfterBackspace(client.keyboardHandler, client.getWindow().handle(), searchField);
+							ImeTextInputTestUtil.typePlainText(client.keyboardHandler, client.getWindow().handle(), searchField);
+						}
 					);
 					ImeTextInputTestUtil.typeKoreanText(client.keyboardHandler, client.getWindow().handle(), searchField);
 					ImeTextInputTestUtil.assertScreenCleanupKeepsChatTextInputEnabled(client, ingredientListOverlay, searchField);
@@ -210,7 +215,7 @@ public class JeiFabricTextInputClientGameTest implements FabricClientGameTest {
 				throw new AssertionError("Focused search editing must take precedence over a conflicting global shortcut.");
 			}
 
-			searchField.setFocused(false);
+			searchField.clearFocus();
 			ImeTextInputTestUtil.invokeKeyPress(client.keyboardHandler, client.getWindow().handle(), backspace);
 			if (!toggles.isEditModeEnabled() || !searchField.getValue().equals("ston")) {
 				throw new AssertionError("The same shortcut must execute immediately once the search field loses focus.");
@@ -219,7 +224,7 @@ public class JeiFabricTextInputClientGameTest implements FabricClientGameTest {
 			editMode.setKey(originalKey);
 			toggles.setEditModeEnabled(originalEditMode);
 			searchField.setValue(originalText);
-			searchField.setFocused(true);
+			searchField.focus();
 		}
 	}
 

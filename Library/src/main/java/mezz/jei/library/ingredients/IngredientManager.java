@@ -7,9 +7,11 @@ import mezz.jei.api.ingredients.IIngredientRenderer;
 import mezz.jei.api.ingredients.IIngredientType;
 import mezz.jei.api.ingredients.IIngredientTypeWithSubtypes;
 import mezz.jei.api.ingredients.ITypedIngredient;
+import mezz.jei.api.ingredients.rendering.IIngredientDecorator;
 import mezz.jei.api.ingredients.subtypes.UidContext;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.runtime.IClickableIngredient;
+import mezz.jei.common.collect.ListMultiMap;
 import mezz.jei.common.input.ClickableIngredient;
 import mezz.jei.common.input.ClickableIngredientFactory;
 import mezz.jei.common.ingredients.TypedIngredientUtil;
@@ -40,6 +42,7 @@ public class IngredientManager implements IIngredientManagerInternal {
 
 	private final RegisteredIngredients registeredIngredients;
 	private final SlotDisplayInterpreterRegistry slotDisplayInterpreterRegistry;
+	private final ListMultiMap<IIngredientType<?>, IIngredientDecorator<?>> ingredientDecorators = new ListMultiMap<>();
 	private final List<IIngredientListener> listeners = new ArrayList<>();
 
 	public IngredientManager(
@@ -135,6 +138,19 @@ public class IngredientManager implements IIngredientManagerInternal {
 	}
 
 	@Override
+	@Unmodifiable
+	public <T> List<IIngredientDecorator<T>> getIngredientDecorators(IIngredientType<T> ingredientType) {
+		@SuppressWarnings("unchecked")
+		List<IIngredientDecorator<T>> decorators = (List<IIngredientDecorator<T>>) (Object) ingredientDecorators.get(ingredientType);
+		return decorators;
+	}
+
+	@Override
+	public <T> void addIngredientDecorator(IIngredientType<T> ingredientType, IIngredientDecorator<T> decorator) {
+		ingredientDecorators.put(ingredientType, decorator);
+	}
+
+	@Override
 	public Collection<IIngredientType<?>> getRegisteredIngredientTypes() {
 		return this.registeredIngredients.getIngredientTypes();
 	}
@@ -174,7 +190,7 @@ public class IngredientManager implements IIngredientManagerInternal {
 				LOGGER.warn("Attempted to add an Ingredient that is not on the server: {}", errorInfo);
 				continue;
 			}
-			ITypedIngredient<V> typedIngredient = TypedIngredient.createAndFilterInvalid(ingredientHelper, ingredientType, ingredient, false);
+			ITypedIngredient<V> typedIngredient = TypedIngredient.createAndFilterInvalid(ingredientHelper, ingredientType, ingredient, true);
 			if (typedIngredient == null) {
 				LOGGER.warn("Attempted to add an invalid ingredient at runtime: {}", ingredientHelper.getErrorInfo(ingredient));
 				continue;
@@ -232,7 +248,8 @@ public class IngredientManager implements IIngredientManagerInternal {
 			LOGGER.debug("Ingredients removed at runtime: {}", ingredientStrings);
 		}
 
-		List<ITypedIngredient<V>> typedIngredients = TypedIngredient.createAndFilterInvalidNonnullList(this, ingredientType, ingredients, false);
+		// Normalize removal inputs because the ingredient list stores normalized ingredients.
+		List<ITypedIngredient<V>> typedIngredients = TypedIngredient.createAndFilterInvalidNonnullList(this, ingredientType, ingredients, true);
 
 		ingredientInfo.removeIngredients(typedIngredients);
 
@@ -249,7 +266,7 @@ public class IngredientManager implements IIngredientManagerInternal {
 		IIngredientHelper<V> ingredientHelper = ingredientInfo.getIngredientHelper();
 		Set<ITypedIngredient<V>> registeredIngredients = new LinkedHashSet<>();
 		for (V ingredient : ingredients) {
-			ITypedIngredient<V> typedIngredient = TypedIngredient.createAndFilterInvalid(ingredientHelper, ingredientType, ingredient, false);
+			ITypedIngredient<V> typedIngredient = TypedIngredient.createAndFilterInvalid(ingredientHelper, ingredientType, ingredient, true);
 			if (typedIngredient != null) {
 				Object uid = ingredientHelper.getUid(typedIngredient, UidContext.Ingredient);
 				ITypedIngredient<V> registered = ingredientInfo.getIngredientByUid(uid);

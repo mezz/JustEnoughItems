@@ -3,10 +3,10 @@ package mezz.jei.fabric.test;
 import com.mojang.blaze3d.platform.InputConstants;
 import mezz.jei.api.constants.ModIds;
 import mezz.jei.common.platform.Services;
-import mezz.jei.common.util.ReflectionUtil;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.loader.api.FabricLoader;
+import mezz.jei.test.client.ReflectionUtil;
 import mezz.jei.test.lib.JUnitXmlTestReporter;
 import net.mezzdev.config.gui.ConfigGui;
 import net.mezzdev.config.gui.ConfigScreen;
@@ -119,7 +119,7 @@ public class ConfigGuiKeyModifiersClientGameTest implements FabricClientGameTest
 		var original = value.getValue();
 		var adapter = original.configKeyMapping();
 		var defaults = value.getDefaultValue();
-		check(!original.binding().isUnbound(), "The GUI must see the real key, including hidden JEI keys");
+		check(original.binding().getKey().equals(InputConstants.getKey(mapping.saveString())), "The GUI must see the real key, including hidden JEI keys");
 		check(value.getValue().equals(original), "Reading defaults must not change the live binding");
 		IConfigScreenValue<KeyMappingValue> screenValue = IConfigScreenValue.withApplyMode(
 			IConfigScreenValue.withRestartRequirement(value, ConfigValueRestartRequirement.NONE),

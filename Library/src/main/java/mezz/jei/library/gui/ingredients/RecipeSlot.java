@@ -1,5 +1,6 @@
 package mezz.jei.library.gui.ingredients;
 
+import mezz.jei.api.ingredients.rendering.IIngredientRenderContext;
 import com.mojang.datafixers.util.Either;
 import mezz.jei.api.gui.builder.IIngredientAcceptor;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
@@ -405,7 +406,7 @@ public class RecipeSlot implements IRecipeSlotView, IRecipeSlotDrawable {
 		final int y = this.rect.getY();
 
 		if (background != null) {
-			background.draw(guiGraphics, x, y);
+			background.draw(guiGraphics, x, y, IIngredientRenderContext.ICON);
 		}
 
 		if (hovered) {
@@ -419,7 +420,7 @@ public class RecipeSlot implements IRecipeSlotView, IRecipeSlotDrawable {
 			.ifPresent(ingredient -> drawIngredient(guiGraphics, ingredient, x, y));
 
 		if (overlay != null) {
-			overlay.draw(guiGraphics, x, y);
+			overlay.draw(guiGraphics, x, y, IIngredientRenderContext.ICON);
 		}
 
 		displayedIngredient.ifPresent(ignored -> drawCandidatesBadge(guiGraphics));
@@ -434,10 +435,21 @@ public class RecipeSlot implements IRecipeSlotView, IRecipeSlotDrawable {
 		if (!hasCandidates()) {
 			return;
 		}
+
+		IClientConfig clientConfig = Internal.getClientConfigs().getClientConfig();
 		Textures textures = Internal.getTextures();
-		IDrawable badgeIcon = getTagKey()
-			.map(tagKey -> textures.getTagBadgeIcon())
-			.orElseGet(textures::getListBadgeIcon);
+		IDrawable badgeIcon;
+		if (getTagKey().isPresent()) {
+			if (!clientConfig.showTagBadges().get()) {
+				return;
+			}
+			badgeIcon = textures.getTagBadgeIcon();
+		} else {
+			if (!clientConfig.showListBadges().get()) {
+				return;
+			}
+			badgeIcon = textures.getListBadgeIcon();
+		}
 		int badgeX = this.rect.getX() + this.rect.getWidth() - badgeIcon.getWidth() + 1;
 		int badgeY = this.rect.getY() - 1;
 		badgeIcon.draw(guiGraphics, badgeX, badgeY);
@@ -470,7 +482,7 @@ public class RecipeSlot implements IRecipeSlotView, IRecipeSlotDrawable {
 		IIngredientType<T> ingredientType = typedIngredient.getType();
 		IIngredientRenderer<T> ingredientRenderer = getIngredientRenderer(ingredientType);
 
-		SafeIngredientUtil.render(guiGraphics, ingredientRenderer, typedIngredient, xPos, yPos);
+		SafeIngredientUtil.render(guiGraphics, ingredientRenderer, typedIngredient, xPos, yPos, IIngredientRenderContext.INGREDIENT);
 	}
 
 	@SuppressWarnings("removal")

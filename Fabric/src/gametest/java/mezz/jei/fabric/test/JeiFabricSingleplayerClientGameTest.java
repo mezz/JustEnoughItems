@@ -23,16 +23,18 @@ public class JeiFabricSingleplayerClientGameTest implements FabricClientGameTest
 			getClass().getSimpleName(),
 			() -> {
 				assertConfigScreenRenders(context, "jei-config-menu");
-				try (TestSingleplayerContext ignored = context.worldBuilder().create()) {
+				try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
 					JeiFabricClientGameTestAssertions.assertJeiStartedWithSyncedRecipes(context);
 					JeiFabricClientGameTestAssertions.assertServerHasJei(context);
 					ConfigScreenClientTest.run(context);
 					assertConfigScreenRenders(context, "jei-config-world");
+					RecipeCatalystClientTest.run(context);
 					RecipeSlotTooltipClientTest.run(context);
 					RecipeScrollGridClientTest.run(context);
 					RecipeSourceIdsClientTest.run(context);
 					CookingCategoryExtensionClientTest.run(context);
 					RecipeGuiScrollingClientTest.run(context);
+					RecipeTransferShortcutsClientTest.run(context, singleplayer.getServer());
 				}
 				JeiFabricClientGameTestAssertions.assertClientRecipesCleared(context, "Fabric singleplayer");
 			}

@@ -7,7 +7,6 @@ import mezz.jei.api.gui.placement.VerticalAlignment;
 import mezz.jei.common.Internal;
 import mezz.jei.common.config.IngredientGridLayoutMode;
 import mezz.jei.common.util.ImmutableRect2i;
-import mezz.jei.common.util.ReflectionUtil;
 import mezz.jei.gui.input.GuiContainerWrapper;
 import mezz.jei.gui.input.GuiTextFieldFilter;
 import mezz.jei.gui.input.IRecipeFocusSource;
@@ -18,6 +17,7 @@ import mezz.jei.gui.overlay.ingredients.IngredientGrid;
 import mezz.jei.gui.overlay.ingredients.IngredientGridWithNavigation;
 import mezz.jei.gui.recipes.CraftingStations;
 import mezz.jei.gui.recipes.RecipesGui;
+import mezz.jei.test.client.ReflectionUtil;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.KeyMapping;
@@ -81,7 +81,7 @@ final class RecipeFocusSourceClientTest {
 					click(client.gui.screen(), searchX, searchY, InputConstants.MOUSE_BUTTON_RIGHT);
 					check(runtime.getIngredientFilter().getFilterText().isEmpty(), "Search input must clear a query with no results");
 					check(ingredients.isListDisplayed(), "Clearing search must restore the ingredient list");
-					searchField.setFocused(false);
+					searchField.clearFocus();
 				}
 				shrinkToFit.set(originalShrinkToFit);
 				ingredients.isListDisplayed();

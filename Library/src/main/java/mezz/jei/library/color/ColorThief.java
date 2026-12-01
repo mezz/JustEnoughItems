@@ -4,8 +4,9 @@ package mezz.jei.library.color;
  * Java Color Thief
  * by Sven Woltmann, Fonpit AG
  *
- * http://www.androidpit.com
- * http://www.androidpit.de
+ * https://www.androidpit.com
+ * https://www.androidpit.de
+ * https://github.com/mezz/color-thief-java/tree/b12f9a87e
  *
  * License
  * -------
@@ -31,7 +32,8 @@ public class ColorThief {
 	 * Use the median cut algorithm to cluster similar colors.
 	 *
 	 * @param sourceImage the source image
-	 * @param colorCount  the size of the palette; the number of colors returned
+	 * @param colorCount  the maximum number of colors returned. The palette may contain fewer
+	 *                    colors if the image cannot be split into more color clusters.
 	 * @param quality     1 is the highest quality setting. There is a trade-off between
 	 *                    quality and speed. The bigger the number, the faster the palette
 	 *                    generation but the greater the likelihood that colors will be missed.
@@ -51,7 +53,8 @@ public class ColorThief {
 	 * Use the median cut algorithm to cluster similar colors.
 	 *
 	 * @param sourceImage the source image
-	 * @param colorCount  the size of the palette; the number of colors returned
+	 * @param colorCount  the maximum number of colors returned. The palette may contain fewer
+	 *                    colors if the image cannot be split into more color clusters.
 	 * @param quality     1 is the highest quality setting. There is a trade-off between
 	 *                    quality and speed. The bigger the number, the faster the palette
 	 *                    generation but the greater the likelihood that colors will be missed.

@@ -5,11 +5,11 @@ import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.common.Internal;
 import mezz.jei.common.config.SearchBarPosition;
 import mezz.jei.common.util.ImmutableRect2i;
-import mezz.jei.common.util.ReflectionUtil;
 import mezz.jei.gui.elements.IconButton;
 import mezz.jei.gui.input.GuiTextFieldFilter;
 import mezz.jei.gui.overlay.IngredientListOverlay;
 import mezz.jei.gui.overlay.ingredients.IIngredientListOverlayContents;
+import mezz.jei.test.client.ReflectionUtil;
 import mezz.jei.test.lib.JUnitXmlTestReporter;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -155,7 +155,7 @@ public class IngredientListVisibilityClientGameTest implements FabricClientGameT
 		var originalKey = context.computeOnClient(client -> InputConstants.getKey(shortcut.saveString()));
 		try {
 			context.runOnClient(client -> {
-				searchField().setFocused(false);
+				searchField().clearFocus();
 				shortcut.setKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_P));
 			});
 			context.getInput().pressKey(InputConstants.KEY_P);

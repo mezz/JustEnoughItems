@@ -2,9 +2,9 @@ package mezz.jei.test.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.TextInputManager;
-import mezz.jei.common.util.ReflectionUtil;
 import mezz.jei.gui.input.GuiTextFieldFilter;
 import mezz.jei.gui.overlay.IngredientListOverlay;
+import mezz.jei.gui.util.GuiEventListenerUtil;
 import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.IMEPreeditOverlay;
@@ -77,7 +77,7 @@ public final class ImeTextInputTestUtil {
 	) {
 		ChatTextInputFixture fixture = openChatWithTextInputFocused(minecraft, searchField);
 
-		searchField.setFocused(false);
+		searchField.clearFocus();
 
 		if (fixture.screen().getFocused() != fixture.chatInput()) {
 			throw new AssertionError("Expected a redundant JEI unfocus call to preserve the chat input's screen focus.");
@@ -135,7 +135,7 @@ public final class ImeTextInputTestUtil {
 			throw new AssertionError("Expected a client player for the creative search test.");
 		}
 
-		searchField.setFocused(false);
+		searchField.clearFocus();
 		GameType originalGameType = minecraft.gameMode.getPlayerMode();
 		CreativeModeInventoryScreen screen;
 		try {
@@ -181,7 +181,7 @@ public final class ImeTextInputTestUtil {
 		CreativeModeInventoryScreen screen,
 		GuiTextFieldFilter searchField
 	) {
-		searchField.setFocused(false);
+		searchField.clearFocus();
 		if (!getCreativeSearch(screen).isFocused()) {
 			throw new AssertionError("Expected unfocusing JEI to restore the creative inventory search box.");
 		}
@@ -190,6 +190,36 @@ public final class ImeTextInputTestUtil {
 
 	public static void invokeKeyPress(KeyboardHandler keyboardHandler, long windowHandle, KeyEvent event) {
 		invokeKeyEvent(keyboardHandler, windowHandle, InputConstants.PRESS, event);
+	}
+
+	public static void invokeKeyRelease(KeyboardHandler keyboardHandler, long windowHandle, KeyEvent event) {
+		invokeKeyEvent(keyboardHandler, windowHandle, InputConstants.RELEASE, event);
+	}
+
+	public static void typeImeText(KeyboardHandler keyboardHandler, long windowHandle, GuiTextFieldFilter searchField) {
+		String text = "苹果";
+		String expected = searchField.getValue() + text;
+		// An IME can commit multiple characters without sending a corresponding key press.
+		keyboardHandler.textInput(windowHandle, text);
+		if (!searchField.isFocused()) {
+			throw new AssertionError("Expected committing IME text to keep JEI's search field focused.");
+		}
+		assertTextInputEnabled(Minecraft.getInstance(), "committing IME text");
+		assertSearchText(searchField, expected);
+	}
+
+	public static void assertImeInputAfterBackspace(KeyboardHandler keyboardHandler, long windowHandle, GuiTextFieldFilter searchField) {
+		searchField.setValue("苹果");
+		KeyEvent backspace = new KeyEvent(InputConstants.KEY_BACKSPACE, '\b', 0);
+		for (int attempt = 0; attempt < 2; attempt++) {
+			for (int i = 0; i < 2; i++) {
+				invokeKeyPress(keyboardHandler, windowHandle, backspace);
+				invokeKeyRelease(keyboardHandler, windowHandle, backspace);
+			}
+			assertSearchText(searchField, "");
+			typeImeText(keyboardHandler, windowHandle, searchField);
+		}
+		searchField.setValue("");
 	}
 
 	private static void invokeKeyEvent(KeyboardHandler keyboardHandler, long windowHandle, int action, KeyEvent event) {
@@ -242,8 +272,7 @@ public final class ImeTextInputTestUtil {
 	}
 
 	private static EditBox getCreativeSearch(CreativeModeInventoryScreen screen) {
-		ReflectionUtil reflectionUtil = new ReflectionUtil();
-		return reflectionUtil.getFieldWithClass(screen, EditBox.class)
+		return GuiEventListenerUtil.getEditBoxes(screen)
 			.findFirst()
 			.orElseThrow(() -> new AssertionError("Expected the creative search tab to contain an input field."));
 	}
@@ -273,12 +302,11 @@ public final class ImeTextInputTestUtil {
 		ChatScreen chatScreen = new ChatScreen("", false);
 		minecraft.gui.setScreen(chatScreen);
 
-		ReflectionUtil reflectionUtil = new ReflectionUtil();
-		EditBox chatInput = reflectionUtil.getFieldWithClass(chatScreen, EditBox.class)
+		EditBox chatInput = GuiEventListenerUtil.getEditBoxes(chatScreen)
 			.findFirst()
 			.orElseThrow(() -> new AssertionError("Expected the chat screen to contain an input field."));
 
-		searchField.setFocused(false);
+		searchField.clearFocus();
 		chatScreen.setFocused(chatInput);
 		chatInput.setFocused(true);
 

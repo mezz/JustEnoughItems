@@ -22,10 +22,7 @@ public final class ApiInputAdapter {
 	 * For a public handler, a mouse press checks whether it accepts the click, and release
 	 * calls it again to perform the action. Keyboard input executes immediately.
 	 */
-	public static Optional<IInputInteraction> beginInput(Screen screen, UserInput input, IInternalKeyMappings keys, IJeiInputHandler handler) {
-		if (handler instanceof IInputTarget target) {
-			return target.beginInput(screen, input, keys);
-		}
+	public static Optional<IInputInteraction> beginInput(UserInput input, IJeiInputHandler handler) {
 		if (!handler.handleInput(input.getMouseX(), input.getMouseY(), input)) {
 			return Optional.empty();
 		}
@@ -71,6 +68,11 @@ public final class ApiInputAdapter {
 	 * @param area the control's current area in screen coordinates
 	 */
 	private record RelativeInteraction(IInputInteraction interaction, Supplier<ScreenRectangle> area) implements IInputInteraction {
+		@Override
+		public boolean consumesCharacters() {
+			return interaction.consumesCharacters();
+		}
+
 		@Override
 		public void complete(UserInput input) {
 			interaction.complete(relative(input, area.get()));

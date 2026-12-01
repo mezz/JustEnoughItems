@@ -156,6 +156,8 @@
   "key.jei.maxTransferRecipeBookmark": "合成书签配方（尽可能多）",
   "key.jei.maxTransferRecipeBookmark.description": "从该书签尽可能多地转移配方。",
   "key.jei.maxTransferRecipeBookmark.context": "悬停在JEI书签上",
+  "key.jei.transferRecipeGui": "合成配方（配方界面）",
+  "key.jei.maxTransferRecipeGui": "合成配方（最大数量，配方界面）",
   "key.jei.quickMove": "快速移动幽灵物品",
   "key.jei.quickMove.description": "在支持时，将悬停的幽灵原料移入聚焦的槽位。",
   "key.jei.quickMove.context": "鼠标悬停在JEI上",

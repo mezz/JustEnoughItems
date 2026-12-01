@@ -1,5 +1,4 @@
 import mezz.jei.gradle.dependencyInfo
-import mezz.jei.gradle.externalSourceSetClasspath
 import mezz.jei.gradle.mezzConfigDependency
 import mezz.jei.gradle.mezzConfigGuiDependency
 import mezz.jei.gradle.UnpackArchives
@@ -41,12 +40,15 @@ val mezzConfigModrinthProjectId = gradleProperty("mezzConfigModrinthProjectId")
 val mezzConfigGuiCurseForgeProjectSlug = gradleProperty("mezzConfigGuiCurseForgeProjectSlug")
 val mezzConfigGuiModrinthProjectId = gradleProperty("mezzConfigGuiModrinthProjectId")
 val luceneVersion = gradleProperty("luceneVersion")
-val amecsDependency = "de.siphalor.amecs.amecs-key-modifiers:amecs-key-modifiers-mc26.2.0:1.0.2"
+val amecsDependency = "de.siphalor.amecs.amecs-key-modifiers:amecs-key-modifiers-mc26.3.0:1.0.3"
+val amecsKeyMappingMatchersDependency = "de.siphalor.amecs.amecs-key-mapping-matchers:amecs-key-mapping-matchers-mc26.3.0:1.0.0"
 
 repositories {
-    google { content { includeModule("com.android.tools", "r8") } }
     maven("https://maven.siphalor.de/") {
-        content { includeGroup("de.siphalor.amecs.amecs-key-modifiers") }
+        content {
+            includeGroup("de.siphalor.amecs.amecs-key-modifiers")
+            includeGroup("de.siphalor.amecs.amecs-key-mapping-matchers")
+        }
     }
 }
 
@@ -67,6 +69,7 @@ val debugProjectDirectory = isolatedProjectDirectory(":Debug")
 
 val commonClientTestFixturesSource = commonProjectDirectory.dir("src/clientTestFixtures/java")
 val clientGameTestRunDirectory = layout.buildDirectory.dir("run/clientGameTest")
+val clientGameTestWithoutAmecsRunDirectory = layout.buildDirectory.dir("run/clientGameTestWithoutAmecs")
 
 val apiSourceSet = sourceSets.create("api") {
     resources.setSrcDirs(emptyList<String>())
@@ -155,11 +158,10 @@ tasks.withType<JavaCompile> {
 }
 
 dependencies {
-    // Only the AMECS API is needed to compile the optional adapter. No 26.3 artifact is published yet.
     compileOnly(amecsDependency) { isTransitive = false }
+    compileOnly(amecsKeyMappingMatchersDependency) { isTransitive = false }
     compileOnly(mezzConfigApiDependency)
     runtimeOnly(mezzConfigDependency("fabric"))
-    include(mezzConfigDependency("fabric"))
     compileOnly(mezzConfigGuiApiDependency)
     add("localRuntime", mezzConfigGuiFabricDependency)
     minecraft("com.mojang:minecraft:${minecraftVersion}")
@@ -206,8 +208,18 @@ fabricApi {
     }
 }
 
+val gametestWithoutAmecsSourceSet = sourceSets.create("gametestWithoutAmecs") {
+    runtimeClasspath += sourceSets.named("gametest").get().runtimeClasspath.filter {
+        !it.name.startsWith("amecs-key-modifiers-") && !it.name.startsWith("amecs-key-mapping-matchers-")
+    }
+}
+
 dependencies {
     "gametestCompileOnly"(amecsDependency) { isTransitive = false }
+    if (!providers.gradleProperty("amecsTestJar").isPresent) {
+        "gametestRuntimeOnly"(amecsDependency) { isTransitive = false }
+    }
+    "gametestRuntimeOnly"(amecsKeyMappingMatchersDependency) { isTransitive = false }
     "gametestImplementation"(testFixtures(project(":Common")))
     "gametestImplementation"(mezzConfigGuiFabricDependency)
 }
@@ -288,6 +300,14 @@ loom {
             val gameTestJunitReportFile = layout.buildDirectory.file("test-results/gameTest/TEST-fabric-game-tests.xml")
             systemProperties.put("fabric-api.gametest.report-file", gameTestJunitReportFile.get().asFile.absolutePath)
         }
+        create("clientGameTestWithoutAmecs") {
+            inherit(named("clientGameTest").get())
+            displayName.set("Fabric Client GameTest Without AMECS")
+            sourceSet.set(gametestWithoutAmecsSourceSet.name)
+            runDirectory.set(clientGameTestWithoutAmecsRunDirectory.get().asFile)
+            systemProperties.put("fabric.client.gametest.modid", "${modId}-test")
+            systemProperties.put("jei.test.variant", "without-amecs")
+        }
     }
 
     accessWidenerPath.set(file("src/main/resources/jei.accesswidener"))
@@ -302,6 +322,16 @@ sourceSets {
     }
 }
 
+tasks.named("runClientGameTestWithoutAmecs") {
+    dependsOn(sourceSets.named("gametest").get().classesTaskName)
+}
+
+tasks.named<Delete>("deleteGameTestRunDir") {
+    // Extend Loom's cleanup from clientGameTest to clientGameTestWithoutAmecs so retained overlay settings
+    // cannot hide the bookmark panel during tests.
+    delete(clientGameTestWithoutAmecsRunDirectory)
+}
+
 fun registerWriteClientGameTestOptionsTask(name: String, runDirectory: Provider<Directory>) =
     tasks.register<Copy>(name) {
         from(layout.projectDirectory.file("src/gametest/templates/options.txt"))
@@ -313,8 +343,17 @@ val writeClientGameTestOptions = registerWriteClientGameTestOptionsTask(
     "writeClientGameTestOptions",
     clientGameTestRunDirectory
 )
+val writeClientGameTestWithoutAmecsOptions = registerWriteClientGameTestOptionsTask(
+    "writeClientGameTestWithoutAmecsOptions",
+    clientGameTestWithoutAmecsRunDirectory
+)
+
 tasks.named("runClientGameTest") {
     dependsOn(writeClientGameTestOptions)
+}
+
+tasks.named("runClientGameTestWithoutAmecs") {
+    dependsOn(writeClientGameTestWithoutAmecsOptions)
 }
 
 val debugClassesTask = tasks.named(debugSourceSet.classesTaskName)
@@ -356,23 +395,7 @@ tasks.named<Jar>("sourcesJar") {
     archiveClassifier.set("sources")
 }
 
-// Shared API annotations are compile-only and absent from the loader runtime classpath.
-val r8Libraries = configurations.create("r8Libraries") {
-    isCanBeConsumed = false
-    isCanBeResolved = true
-}
-dependencies {
-    add(r8Libraries.name, "com.google.code.findbugs:jsr305:3.0.2")
-}
-
-val r8LibraryClasspath = externalSourceSetClasspath(listOf(sourceSets.main.get(), apiSourceSet))
-
 val shadedJar = modShade.shadeJar()
-shadedJar.configure {
-    shrink.set(true)
-    shrinkLibraryClasspath.setFrom(r8LibraryClasspath.minus(project.files(configurations)), r8Libraries)
-    shrinkRuleFiles.from(isolatedProjectDirectory(":").file("config/lucene-r8.pro"))
-}
 apply(from = "../gradle/verify-jar-bytecode.gradle")
 val shadedSourcesJar = modShade.shadeSourcesJar()
 

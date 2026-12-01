@@ -18,7 +18,6 @@ import mezz.jei.common.gui.JeiTooltip;
 import mezz.jei.common.input.InputPhase;
 import mezz.jei.common.input.UserInput;
 import mezz.jei.common.transfer.RecipeTransferService;
-import mezz.jei.common.util.ReflectionUtil;
 import mezz.jei.gui.bookmarks.BookmarkCodec;
 import mezz.jei.gui.bookmarks.BookmarkFactory;
 import mezz.jei.gui.bookmarks.BookmarkList;
@@ -29,6 +28,7 @@ import mezz.jei.library.focus.FocusGroup;
 import mezz.jei.library.plugins.vanilla.crafting.CraftingCategoryExtension;
 import mezz.jei.library.plugins.vanilla.crafting.CraftingRecipeCategory;
 import mezz.jei.library.plugins.vanilla.crafting.replacers.TippedArrowRecipeMaker;
+import mezz.jei.test.client.ReflectionUtil;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -298,7 +298,7 @@ public final class RecipeSourceIdsClientTest implements IModPlugin {
 		var buttons = RecipeLayoutWithButtons.create(layout, null, bookmarks, gui, new RecipeTransferService(runtime.getRecipeTransferManager()), List.of());
 		var event = new MouseButtonEvent(5, 5, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_MIDDLE, 0));
 		var input = UserInput.fromVanilla(event, false, InputPhase.PRESS).orElseThrow();
-		var interaction = buttons.createUserInputHandler().beginInput(gui, input, Internal.getKeyMappings()).orElseThrow();
+		var interaction = buttons.createControlsInputHandler().beginInput(gui, input, Internal.getKeyMappings()).orElseThrow();
 		interaction.complete(UserInput.fromVanilla(event, false, InputPhase.RELEASE).orElseThrow());
 	}
 
