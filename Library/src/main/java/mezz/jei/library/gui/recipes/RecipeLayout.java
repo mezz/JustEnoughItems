@@ -6,7 +6,6 @@ import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.drawable.IDrawableAnimated;
 import mezz.jei.api.gui.drawable.IDrawableStatic;
-import mezz.jei.api.gui.drawable.IScalableDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotDrawablesView;
 import mezz.jei.api.gui.ingredient.IRecipeSlotView;
@@ -32,6 +31,7 @@ import mezz.jei.common.Internal;
 import mezz.jei.common.gui.JeiGuiColors;
 import mezz.jei.common.gui.JeiGuiColors.GuiColor;
 import mezz.jei.common.gui.JeiTooltip;
+import mezz.jei.common.gui.RecipeLayoutBackground;
 import mezz.jei.common.gui.elements.DrawableAnimated;
 import mezz.jei.common.gui.elements.DrawableBlank;
 import mezz.jei.common.gui.elements.DrawableCombined;
@@ -98,8 +98,7 @@ public class RecipeLayout<R> implements IRecipeLayoutDrawable<R>, IRecipeExtrasB
 	private final List<IRecipeWidget> allWidgets;
 	private final R recipe;
 	private final List<Identifier> sourceRecipeIds;
-	private final IScalableDrawable recipeBackground;
-	private final int recipeBorderPadding;
+	private final RecipeLayoutBackground recipeBackground;
 	private final ImmutableRect2i recipeTransferButtonArea;
 	private final @Nullable ShapelessIcon shapelessIcon;
 	private final RecipeLayoutInputHandler<R> inputHandler;
@@ -114,14 +113,13 @@ public class RecipeLayout<R> implements IRecipeLayoutDrawable<R>, IRecipeExtrasB
 		T recipe,
 		IFocusGroup focuses,
 		IIngredientManagerInternal ingredientManager,
-		IScalableDrawable recipeBackground,
-		int recipeBorderPadding,
+		RecipeLayoutBackground recipeBackground,
 		ContextMap contextMap
 	) {
 		try {
 			RecipeLayoutBuilder<T> builder = new RecipeLayoutBuilder<>(recipeCategory, decorators, recipe, ingredientManager, contextMap);
 			recipeCategory.setRecipe(builder, recipe, focuses);
-			return builder.buildRecipeLayout(focuses, decorators, recipeBackground, recipeBorderPadding)
+			return builder.buildRecipeLayout(focuses, decorators, recipeBackground)
 				.<IRecipeLayoutDrawable<T>>map(layout -> layout);
 		} catch (RuntimeException | LinkageError e) {
 			String recipeInfo = ErrorUtil.getRecipeInfo(recipeCategory, recipe);
@@ -135,8 +133,7 @@ public class RecipeLayout<R> implements IRecipeLayoutDrawable<R>, IRecipeExtrasB
 		Collection<IRecipeCategoryDecorator<R>> recipeCategoryDecorators,
 		R recipe,
 		List<Identifier> sourceRecipeIds,
-		IScalableDrawable recipeBackground,
-		int recipeBorderPadding,
+		RecipeLayoutBackground recipeBackground,
 		@Nullable ShapelessIcon shapelessIcon,
 		ImmutablePoint2i recipeTransferButtonPos,
 		List<RecipeSlot> slots,
@@ -155,7 +152,6 @@ public class RecipeLayout<R> implements IRecipeLayoutDrawable<R>, IRecipeExtrasB
 
 		this.slots = new ArrayList<>(slots);
 		this.recipeSlotsView = new RecipeSlotsView(List.copyOf(this.slots));
-		this.recipeBorderPadding = recipeBorderPadding;
 		this.area = new ImmutableRect2i(
 			0,
 			0,
@@ -196,7 +192,7 @@ public class RecipeLayout<R> implements IRecipeLayoutDrawable<R>, IRecipeExtrasB
 	public void drawRecipe(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
 		ensureRecipeExtrasAreCreated();
 
-		recipeBackground.draw(guiGraphics, getRectWithBorder());
+		recipeBackground.drawable().draw(guiGraphics, getRectWithBorder());
 
 		final double recipeMouseX = mouseX - area.getX();
 		final double recipeMouseY = mouseY - area.getY();
@@ -330,7 +326,7 @@ public class RecipeLayout<R> implements IRecipeLayoutDrawable<R>, IRecipeExtrasB
 
 	@Override
 	public Rect2i getRectWithBorder() {
-		return area.expandBy(recipeBorderPadding).toMutable();
+		return area.expandBy(recipeBackground.borderPadding()).toMutable();
 	}
 
 	@Override

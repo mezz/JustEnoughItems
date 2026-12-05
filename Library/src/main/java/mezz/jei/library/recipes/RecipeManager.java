@@ -17,9 +17,8 @@ import mezz.jei.api.recipe.advanced.IRecipeButtonControllerFactory;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.recipe.category.extensions.IRecipeCategoryDecorator;
 import mezz.jei.api.recipe.types.IRecipeType;
-import mezz.jei.common.Internal;
+import mezz.jei.common.gui.RecipeLayoutBackground;
 import mezz.jei.common.gui.RecipeLayoutDrawableErrored;
-import mezz.jei.common.gui.elements.DrawableBlank;
 import mezz.jei.common.recipes.IRecipeVisibility;
 import mezz.jei.common.util.ErrorUtil;
 import mezz.jei.library.gui.ingredients.CycleTimer;
@@ -120,20 +119,11 @@ public class RecipeManager implements IRecipeManager, IRecipeVisibility {
 		IRecipeType<T> recipeType = recipeCategory.getRecipeType();
 		Collection<IRecipeCategoryDecorator<T>> decorators = getRecipeCategoryDecorators(recipeType);
 
-		final IScalableDrawable recipeBackground;
-		final int borderPadding;
-		if (recipeCategory.needsRecipeBorder()) {
-			recipeBackground = Internal.getTextures().getRecipeBackground();
-			borderPadding = 4;
-		} else {
-			recipeBackground = DrawableBlank.EMPTY;
-			borderPadding = 0;
-		}
-
+		RecipeLayoutBackground background = RecipeLayoutBackground.Style.RECIPE_SCREEN.forCategory(recipeCategory);
 		IFocusGroup checkedFocusGroup = FocusGroup.checkOne(focusGroup, ingredientManager);
-		return RecipeLayout.create(recipeCategory, decorators, recipe, checkedFocusGroup, ingredientManager, recipeBackground, borderPadding, contextMap)
+		return RecipeLayout.create(recipeCategory, decorators, recipe, checkedFocusGroup, ingredientManager, background, contextMap)
 			.orElseGet(() -> {
-				return new RecipeLayoutDrawableErrored<>(recipeCategory, recipe, recipeBackground, borderPadding);
+				return new RecipeLayoutDrawableErrored<>(recipeCategory, recipe, background);
 			});
 	}
 
@@ -146,16 +136,7 @@ public class RecipeManager implements IRecipeManager, IRecipeVisibility {
 		IRecipeType<T> recipeType = recipeCategory.getRecipeType();
 		Collection<IRecipeCategoryDecorator<T>> decorators = getRecipeCategoryDecorators(recipeType);
 
-		final IScalableDrawable recipeBackground;
-		final int borderPadding;
-		if (recipeCategory.needsRecipeBorder()) {
-			recipeBackground = Internal.getTextures().getRecipeBackground();
-			borderPadding = 4;
-		} else {
-			recipeBackground = DrawableBlank.EMPTY;
-			borderPadding = 0;
-		}
-
+		RecipeLayoutBackground background = RecipeLayoutBackground.Style.RECIPE_SCREEN.forCategory(recipeCategory);
 		IFocusGroup checkedFocusGroup = FocusGroup.checkOne(focusGroup, ingredientManager);
 		return RecipeLayout.create(
 			recipeCategory,
@@ -163,8 +144,7 @@ public class RecipeManager implements IRecipeManager, IRecipeVisibility {
 			recipe,
 			checkedFocusGroup,
 			ingredientManager,
-			recipeBackground,
-			borderPadding,
+			background,
 			contextMap
 		);
 	}
@@ -191,8 +171,7 @@ public class RecipeManager implements IRecipeManager, IRecipeVisibility {
 			recipe,
 			checkedFocusGroup,
 			ingredientManager,
-			background,
-			borderSize,
+			new RecipeLayoutBackground(background, borderSize),
 			contextMap
 		);
 	}

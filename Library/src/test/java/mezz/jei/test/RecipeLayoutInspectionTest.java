@@ -11,6 +11,7 @@ import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.recipe.category.extensions.IRecipeCategoryDecorator;
 import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.common.gui.JeiTooltip;
+import mezz.jei.common.gui.RecipeLayoutBackground;
 import mezz.jei.common.util.ImmutablePoint2i;
 import mezz.jei.library.focus.FocusGroup;
 import mezz.jei.library.gui.ingredients.CycleTicker;
@@ -72,9 +73,11 @@ class RecipeLayoutInspectionTest {
 	}
 
 	private static RecipeLayout<String> layout(Category category, List<IRecipeCategoryDecorator<String>> decorators, List<RecipeSlot> slots) {
-		return new RecipeLayout<>(category, decorators, "recipe", List.of(),
-			(graphics, x, y, width, height) -> { throw new AssertionError("Inspection must not draw"); },
-			0, null, new ImmutablePoint2i(0, 0), slots, CycleTicker.createWithRandomOffset(), FocusGroup.EMPTY);
+		RecipeLayoutBackground background = new RecipeLayoutBackground((graphics, x, y, width, height) -> {
+			throw new AssertionError("Inspection must not draw");
+		}, 0);
+		return new RecipeLayout<>(category, decorators, "recipe", List.of(), background,
+			null, new ImmutablePoint2i(0, 0), slots, CycleTicker.createWithRandomOffset(), FocusGroup.EMPTY);
 	}
 
 	private static class Category implements IRecipeCategory<String> {

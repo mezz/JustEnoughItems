@@ -2,7 +2,6 @@ package mezz.jei.common.gui;
 
 import mezz.jei.api.gui.IRecipeLayoutDrawable;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
-import mezz.jei.api.gui.drawable.IScalableDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.gui.inputs.IJeiInputHandler;
 import mezz.jei.api.gui.inputs.RecipeSlotUnderMouse;
@@ -32,16 +31,14 @@ public class RecipeLayoutDrawableErrored<R> implements IRecipeLayoutDrawable<R> 
 	private final R recipe;
 	private final IScrollBoxWidget scrollBoxWidget;
 	private final IJeiInputHandler inputHandler;
-	private final IScalableDrawable background;
-	private final int borderPadding;
+	private final RecipeLayoutBackground background;
 	private ImmutableRect2i area;
 
-	public RecipeLayoutDrawableErrored(IRecipeCategory<R> recipeCategory, R recipe, IScalableDrawable background, int borderPadding) {
+	public RecipeLayoutDrawableErrored(IRecipeCategory<R> recipeCategory, R recipe, RecipeLayoutBackground background) {
 		this.recipeCategory = recipeCategory;
 		this.recipe = recipe;
 		this.area = new ImmutableRect2i(0, 0, Math.max(100, recipeCategory.getWidth()), recipeCategory.getHeight());
 		this.background = background;
-		this.borderPadding = borderPadding;
 
 		List<FormattedText> lines = new ArrayList<>();
 		lines.add(Component.translatable("gui.jei.category.recipe.crashed").withStyle(ChatFormatting.RED));
@@ -72,7 +69,7 @@ public class RecipeLayoutDrawableErrored<R> implements IRecipeLayoutDrawable<R> 
 
 	@Override
 	public void drawRecipe(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
-		background.draw(guiGraphics, getRectWithBorder());
+		background.drawable().draw(guiGraphics, getRectWithBorder());
 
 		var poseStack = guiGraphics.pose();
 		poseStack.pushMatrix();
@@ -123,7 +120,7 @@ public class RecipeLayoutDrawableErrored<R> implements IRecipeLayoutDrawable<R> 
 
 	@Override
 	public Rect2i getRectWithBorder() {
-		return area.expandBy(borderPadding).toMutable();
+		return area.expandBy(background.borderPadding()).toMutable();
 	}
 
 	@Override

@@ -3,7 +3,6 @@ package mezz.jei.gui.overlay.elements;
 import mezz.jei.api.ingredients.rendering.IIngredientRenderContext;
 import mezz.jei.api.gui.IRecipeLayoutDrawable;
 import mezz.jei.api.gui.drawable.IDrawable;
-import mezz.jei.api.gui.drawable.IScalableDrawable;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.helpers.IJeiHelpers;
 import mezz.jei.api.helpers.IModIdHelper;
@@ -26,6 +25,7 @@ import mezz.jei.common.config.BookmarkTooltipFeature;
 import mezz.jei.common.config.IClientConfig;
 import mezz.jei.common.gui.IngredientsTooltipComponent;
 import mezz.jei.common.gui.JeiTooltip;
+import mezz.jei.common.gui.RecipeLayoutBackground;
 import mezz.jei.common.input.IInternalKeyMappings;
 import mezz.jei.common.input.UserInput;
 import mezz.jei.common.input.interaction.InputAction;
@@ -342,14 +342,15 @@ public class RecipeBookmarkElement<R, I> implements IElement<I> {
 			IJeiRuntime jeiRuntime = Internal.getJeiRuntime();
 			IRecipeManager recipeManager = jeiRuntime.getRecipeManager();
 			IFocusFactory focusFactory = jeiRuntime.getJeiHelpers().getFocusFactory();
-			IScalableDrawable recipePreviewBackground = Internal.getTextures().getRecipePreviewBackground();
+			IRecipeCategory<R> recipeCategory = recipeBookmark.getRecipeCategory();
+			RecipeLayoutBackground background = RecipeLayoutBackground.Style.BOOKMARK_PREVIEW.forCategory(recipeCategory);
 
 			cachedLayoutDrawable = recipeManager.createRecipeLayoutDrawable(
-				recipeBookmark.getRecipeCategory(),
+				recipeCategory,
 				recipeBookmark.getRecipe(),
 				focusFactory.getEmptyFocusGroup(),
-				recipePreviewBackground,
-				4
+				background.drawable(),
+				background.borderPadding()
 			);
 		}
 		return cachedLayoutDrawable;

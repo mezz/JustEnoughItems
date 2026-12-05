@@ -1,8 +1,7 @@
 package mezz.jei.gui.recipes;
 
 import mezz.jei.api.gui.IRecipeLayoutDrawable;
-import mezz.jei.api.gui.drawable.IScalableDrawable;
-import mezz.jei.common.Internal;
+import mezz.jei.common.gui.RecipeLayoutBackground;
 import mezz.jei.common.gui.RecipeLayoutDrawableErrored;
 import mezz.jei.common.input.IInputTarget;
 import mezz.jei.gui.bookmarks.RecipeBookmark;
@@ -14,8 +13,8 @@ public final class RecipeLayoutWithButtonsErrored<R> implements IRecipeLayoutWit
 	private final RecipeLayoutDrawableErrored<R> errorLayout;
 
 	public RecipeLayoutWithButtonsErrored(IRecipeLayoutDrawable<R> brokenRecipeLayout) {
-		IScalableDrawable recipeBackground = Internal.getTextures().getRecipeBackground();
-		this.errorLayout = new RecipeLayoutDrawableErrored<>(brokenRecipeLayout.getRecipeCategory(), brokenRecipeLayout.getRecipe(), recipeBackground, 4);
+		RecipeLayoutBackground background = RecipeLayoutBackground.Style.RECIPE_SCREEN.create();
+		this.errorLayout = new RecipeLayoutDrawableErrored<>(brokenRecipeLayout.getRecipeCategory(), brokenRecipeLayout.getRecipe(), background);
 		Rect2i rect = brokenRecipeLayout.getRect();
 		this.errorLayout.setPosition(rect.getX(), rect.getY());
 	}

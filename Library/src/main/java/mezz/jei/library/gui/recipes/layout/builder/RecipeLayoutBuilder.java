@@ -5,7 +5,6 @@ import mezz.jei.api.gui.builder.IIngredientAcceptor;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
-import mezz.jei.api.gui.drawable.IScalableDrawable;
 import mezz.jei.api.ingredients.subtypes.UidContext;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
@@ -14,6 +13,7 @@ import mezz.jei.api.recipe.category.extensions.IRecipeCategoryDecorator;
 import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.runtime.IIngredientVisibility;
 import mezz.jei.common.Internal;
+import mezz.jei.common.gui.RecipeLayoutBackground;
 import mezz.jei.common.util.ImmutablePoint2i;
 import mezz.jei.common.util.Pair;
 import mezz.jei.library.gui.ingredients.CycleTicker;
@@ -157,11 +157,10 @@ public class RecipeLayoutBuilder<T> implements IRecipeLayoutBuilder {
 	public Optional<RecipeLayout<T>> buildRecipeLayout(
 		IFocusGroup focuses,
 		Collection<IRecipeCategoryDecorator<T>> decorators,
-		IScalableDrawable recipeBackground,
-		int recipeBorderPadding
+		RecipeLayoutBackground recipeBackground
 	) {
 		ShapelessIcon shapelessIcon = createShapelessIcon(recipeCategory);
-		ImmutablePoint2i recipeTransferButtonPosition = getRecipeTransferButtonPosition(recipeCategory, recipeBorderPadding);
+		ImmutablePoint2i recipeTransferButtonPosition = getRecipeTransferButtonPosition(recipeCategory, recipeBackground.borderPadding());
 
 		List<Pair<Integer, RecipeSlot>> slots = new ArrayList<>();
 
@@ -225,7 +224,6 @@ public class RecipeLayoutBuilder<T> implements IRecipeLayoutBuilder {
 			recipe,
 			sourceRecipeIds,
 			recipeBackground,
-			recipeBorderPadding,
 			shapelessIcon,
 			recipeTransferButtonPosition,
 			sortSlots(slots),
