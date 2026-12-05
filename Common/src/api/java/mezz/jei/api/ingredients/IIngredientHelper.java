@@ -83,7 +83,7 @@ public interface IIngredientHelper<V> {
 	}
 
 	/**
-	 * Returns true if the given ingredient can have subtypes, including variants identified by the type's fallback interpreter.
+	 * Returns true if the ingredient can have subtypes in recipes.
 	 * <p>
 	 * This is used as an optimization to skip some processing for ingredients that never have subtypes.
 	 *

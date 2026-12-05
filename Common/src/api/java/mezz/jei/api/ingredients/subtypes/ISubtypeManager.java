@@ -45,7 +45,7 @@ public interface ISubtypeManager {
 	<B, T> Object getSubtypeData(IIngredientTypeWithSubtypes<B, T> ingredientType, ITypedIngredient<T> typedIngredient, UidContext context);
 
 	/**
-	 * Returns true if a subtype interpreter is available for the stack, including a type fallback.
+	 * Returns true if the item has a registered subtype interpreter or the type fallback supplies recipe subtype data for the stack.
 	 *
 	 * @see ISubtypeRegistration#registerSubtypeInterpreter
 	 * @see ISubtypeManager#getSubtypeData
@@ -57,8 +57,8 @@ public interface ISubtypeManager {
 	}
 
 	/**
-	 * Returns true if a subtype interpreter is available for the ingredient in any context,
-	 * including a type fallback.
+	 * Returns true if the ingredient's base has a registered subtype interpreter or the type fallback supplies
+	 * subtype data for the ingredient in {@link UidContext#Recipe}.
 	 *
 	 * @see ISubtypeRegistration#registerSubtypeInterpreter
 	 * @see ISubtypeManager#getSubtypeData

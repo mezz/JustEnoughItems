@@ -59,6 +59,6 @@ public class SubtypeManager implements ISubtypeManager {
 		ErrorUtil.checkNotNull(ingredientType, "ingredientType");
 		ErrorUtil.checkNotNull(ingredient, "ingredient");
 
-		return interpreters.contains(ingredientType, ingredient);
+		return interpreters.hasSubtypes(ingredientType, ingredient);
 	}
 }

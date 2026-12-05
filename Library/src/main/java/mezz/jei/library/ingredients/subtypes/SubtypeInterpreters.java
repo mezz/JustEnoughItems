@@ -62,9 +62,14 @@ public class SubtypeInterpreters {
 		return interpreter;
 	}
 
-	public <B, T> boolean contains(IIngredientTypeWithSubtypes<B, T> type, T ingredient) {
+	public <B, T> boolean hasSubtypes(IIngredientTypeWithSubtypes<B, T> type, T ingredient) {
 		var byBase = baseInterpreters.get(type);
-		return fallbacks.containsKey(type) || (byBase != null && byBase.containsKey(type.getBase(ingredient)));
+		if (byBase != null && byBase.containsKey(type.getBase(ingredient))) {
+			return true;
+		}
+		// Check the recipe context so a fallback used for the ingredient list cannot make recipe inputs match every subtype.
+		ISubtypeInterpreter<T> fallback = getFallback(type);
+		return fallback != null && fallback.getSubtypeData(ingredient, UidContext.Recipe) != null;
 	}
 
 	private static final class BaseInterpreters<I> implements ISubtypeInterpreter<I> {

@@ -21,6 +21,7 @@ public class TestClientConfig implements IClientConfig {
 	private final IConfigValue<Boolean> toastReflowEnabled = value("toastReflowEnabled", true);
 	private final IConfigValue<Boolean> compactInventoryEffects = value("compactInventoryEffects", true);
 	private final IConfigValue<Boolean> hideIngredientsWhenNotSearching = value("hideIngredientsWhenNotSearching", false);
+	private final IConfigValue<List<String>> ignoredIngredientComponents = value("ignoredIngredientComponents", List.of("minecraft:damage", "minecraft:repair_cost"));
 	private final IConfigValue<GiveMode> giveMode = value("giveMode", GiveMode.INVENTORY);
 	private final IConfigValue<Boolean> cheatToHotbarUsingHotkeysEnabled = value("cheatToHotbarUsingHotkeysEnabled", false);
 	private final IConfigValue<Boolean> showHiddenIngredients = value("showHiddenIngredients", false);
@@ -104,6 +105,11 @@ public class TestClientConfig implements IClientConfig {
 	@Override
 	public IConfigValue<Boolean> hideIngredientsWhenNotSearching() {
 		return hideIngredientsWhenNotSearching;
+	}
+
+	@Override
+	public IConfigValue<List<String>> ignoredIngredientComponents() {
+		return ignoredIngredientComponents;
 	}
 
 	@Override
