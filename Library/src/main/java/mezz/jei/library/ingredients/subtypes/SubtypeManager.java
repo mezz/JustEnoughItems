@@ -16,12 +16,20 @@ public class SubtypeManager implements ISubtypeManager {
 		this.interpreters = interpreters;
 	}
 
+	public <I> void registerTypeFallback(IIngredientTypeWithSubtypes<?, I> type, ISubtypeInterpreter<I> interpreter) {
+		interpreters.addFallback(type, interpreter);
+	}
+
+	public void removeTypeFallback(IIngredientTypeWithSubtypes<?, ?> type) {
+		interpreters.removeFallback(type);
+	}
+
 	@Override
 	@Nullable
 	public <T> Object getSubtypeData(IIngredientTypeWithSubtypes<?, T> ingredientType, T ingredient, UidContext context) {
 		ErrorUtil.checkNotNull(ingredientType, "ingredientType");
 		ErrorUtil.checkNotNull(ingredient, "ingredient");
-		ErrorUtil.checkNotNull(context, "type");
+		ErrorUtil.checkNotNull(context, "context");
 
 		ISubtypeInterpreter<T> interpreter = interpreters.get(ingredientType, ingredient);
 		if (interpreter == null) {
@@ -34,7 +42,7 @@ public class SubtypeManager implements ISubtypeManager {
 	public @Nullable <B, T> Object getSubtypeData(IIngredientTypeWithSubtypes<B, T> ingredientType, ITypedIngredient<T> typedIngredient, UidContext context) {
 		ErrorUtil.checkNotNull(ingredientType, "ingredientType");
 		ErrorUtil.checkNotNull(typedIngredient, "typedIngredient");
-		ErrorUtil.checkNotNull(context, "type");
+		ErrorUtil.checkNotNull(context, "context");
 		ITypedIngredient<T> checkedIngredient = TypedIngredientUtil.checkTypedIngredientFromApi(typedIngredient);
 
 		B ingredientBase = checkedIngredient.getBaseIngredient(ingredientType);

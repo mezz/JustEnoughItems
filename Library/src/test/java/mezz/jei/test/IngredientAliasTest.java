@@ -88,6 +88,25 @@ public class IngredientAliasTest {
 	);
 
 	@Test
+	public void firstRegisteredIngredientWinsUntilARuntimeUpdate() {
+		TestBase base = new TestBase("base");
+		TestIngredient first = new TestIngredient(base, "subtype");
+		TestIngredient later = new TestIngredient(base, "subtype");
+		IngredientManagerBuilder builder = createIngredientManagerBuilder();
+		builder.register(TEST_TYPE, List.of(first, later), TEST_HELPER, createTestRenderer(), TEST_CODEC);
+		IIngredientManager manager = builder.build();
+
+		Collection<TestIngredient> registered = manager.getAllIngredients(TEST_TYPE);
+		Assertions.assertEquals(1, registered.size());
+		Assertions.assertSame(first, registered.iterator().next());
+
+		manager.addIngredientsAtRuntime(TEST_TYPE, List.of(later));
+		Collection<TestIngredient> updated = manager.getAllIngredients(TEST_TYPE);
+		Assertions.assertEquals(1, updated.size());
+		Assertions.assertSame(later, updated.iterator().next());
+	}
+
+	@Test
 	public void exactIngredientAliasesDoNotApplyToSubtypes() {
 		// Setup: exact aliases are stored under the ingredient UID, not the base ingredient.
 		TestBase base = new TestBase("base");

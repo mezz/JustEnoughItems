@@ -5,6 +5,7 @@ import mezz.jei.common.config.legacy.LegacyEnumSerializers;
 import net.mezzdev.config.api.schema.builder.IConfigCategoryBuilder;
 import net.mezzdev.config.api.schema.builder.IConfigEditorCategoryBuilder;
 import net.mezzdev.config.api.value.editor.ConfigValueEditMode;
+import net.mezzdev.config.api.value.editor.ConfigValueRestartRequirement;
 import net.mezzdev.config.api.value.serializer.IConfigListValueSerializer;
 import net.mezzdev.config.api.value.IConfigValue;
 import org.jspecify.annotations.Nullable;
@@ -25,6 +26,7 @@ public final class ClientConfig implements IClientConfig {
 	private final IConfigValue<Boolean> toastReflowEnabled;
 	private final IConfigValue<Boolean> compactInventoryEffects;
 	private final IConfigValue<Boolean> hideIngredientsWhenNotSearching;
+	private final IConfigValue<List<String>> ignoredIngredientComponents;
 
 	// cheat_mode
 	private final IConfigValue<GiveMode> giveMode;
@@ -127,6 +129,10 @@ public final class ClientConfig implements IClientConfig {
 			.build();
 		hideIngredientsWhenNotSearching = ingredientList.addBoolean("hideIngredientsWhenNotSearching", false)
 			.setEditMode(ConfigValueEditMode.IMMEDIATE)
+			.build();
+		ignoredIngredientComponents = ingredientList.addStringList("ignoredIngredientComponents", List.of("minecraft:damage", "minecraft:repair_cost"))
+			.setEditMode(ConfigValueEditMode.BATCH)
+			.setRestartRequirement(ConfigValueRestartRequirement.WORLD_RESTART)
 			.build();
 
 		bookmarkAddPosition = bookmarkList.addValue(
@@ -349,6 +355,11 @@ public final class ClientConfig implements IClientConfig {
 	@Override
 	public IConfigValue<Boolean> hideIngredientsWhenNotSearching() {
 		return hideIngredientsWhenNotSearching;
+	}
+
+	@Override
+	public IConfigValue<List<String>> ignoredIngredientComponents() {
+		return ignoredIngredientComponents;
 	}
 
 	@Override

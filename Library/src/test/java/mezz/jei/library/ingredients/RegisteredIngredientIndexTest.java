@@ -7,6 +7,7 @@ import mezz.jei.api.ingredients.IIngredientType;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.ingredients.subtypes.UidContext;
 import net.minecraft.resources.Identifier;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
@@ -47,6 +48,7 @@ class RegisteredIngredientIndexTest {
 	private record TestIngredient(String uid, String group, String value) {
 	}
 
+	@NullMarked
 	private static class TestIngredientHelper implements IIngredientHelper<TestIngredient> {
 		@Override
 		public IIngredientType<TestIngredient> getIngredientType() {

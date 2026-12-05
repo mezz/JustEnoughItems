@@ -6,26 +6,23 @@ import org.jspecify.annotations.Nullable;
 /**
  * A subtype interpreter tells JEI how to create unique ids for ingredients.
  *
- * For example, an ItemStack may have some NBT that is used to create many subtypes,
- * and other NBT that is used for electric charge that can be ignored.
- * You can tell JEI how to interpret these differences by implementing an
- * {@link ISubtypeInterpreter} and registering it with JEI in {@link ISubtypeRegistration}
+ * Register an interpreter with {@link ISubtypeRegistration} to contribute data to an ingredient's subtype.
+ * For example, a firework rocket can contribute its flight data when JEI compares ingredients in recipes.
  *
  * @since 19.9.0
  */
 @FunctionalInterface
 public interface ISubtypeInterpreter<T> {
 	/**
-	 * Get the data from an ingredient that is relevant to telling subtypes of a given ingredient apart.
-	 * This should account for components, and anything else that's relevant.
+	 * Gets the data this interpreter contributes to the ingredient's subtype.
 	 *
 	 * The returned value must implement {@link Object#equals} and {@link Object#hashCode}
-	 * for use as map keys and for comparisons with other objects.
+	 * for use as map keys and for comparisons with other objects. The returned value must remain stable
+	 * if the ingredient is later mutated.
 	 *
-	 * {@link UidContext} can be used to give different subtype information depending on the given context.
-	 * Most cases will return the same value for all contexts, and it can usually be ignored.
-	 *
-	 * Return null if there is no data used for subtypes.
+	 * @param ingredient the ingredient to interpret
+	 * @param context the context in which JEI compares the ingredient
+	 * @return the subtype contribution, or null to omit it in the requested context
 	 *
 	 * @since 19.9.0
 	 */

@@ -6,6 +6,8 @@ import mezz.jei.api.helpers.IColorHelper;
 import mezz.jei.api.ingredients.IIngredientHelper;
 import mezz.jei.api.ingredients.IIngredientRenderer;
 import mezz.jei.api.ingredients.IIngredientType;
+import mezz.jei.api.ingredients.IIngredientTypeWithSubtypes;
+import mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter;
 import mezz.jei.api.ingredients.subtypes.ISubtypeManager;
 import mezz.jei.api.runtime.IIngredientManager;
 import net.minecraft.util.context.ContextMap;
@@ -41,7 +43,7 @@ public interface IModIngredientRegistration {
 	 * Register a new type of ingredient.
 	 *
 	 * @param ingredientType       The type of the ingredient.
-	 * @param allIngredients       A collection of every to be displayed in the ingredient list.
+	 * @param allIngredients       The initial ingredients to display. JEI keeps the first valid ingredient for each UID in iteration order.
 	 * @param ingredientHelper     The ingredient helper to allows JEI to get information about ingredients for searching and other purposes.
 	 * @param ingredientRenderer   The ingredient render to allow JEI to render these ingredients in the ingredient list.
 	 *                             This ingredient renderer must be configured to draw in a 16 by 16 pixel space.
@@ -56,5 +58,30 @@ public interface IModIngredientRegistration {
 		IIngredientHelper<V> ingredientHelper,
 		IIngredientRenderer<V> ingredientRenderer,
 		Codec<V> ingredientCodec
+	);
+
+	/**
+	 * Registers an ingredient type with a fallback subtype interpreter.
+	 * The fallback applies to bases without interpreters registered through
+	 * {@link ISubtypeRegistration#registerSubtypeInterpreter}.
+	 *
+	 * @param ingredientType             the type to register
+	 * @param allIngredients             the initial ingredients to display. JEI keeps the first valid ingredient for each UID in iteration order
+	 * @param ingredientHelper           the helper for ingredient identity, display information, and search
+	 * @param ingredientRenderer         the renderer, configured for a 16 by 16 pixel area
+	 * @param ingredientCodec            the codec for saving normalized ingredients
+	 * @param fallbackSubtypeInterpreter supplies subtype data for the requested context
+	 * @throws IllegalArgumentException if the type is already registered or the renderer is the wrong size
+	 * @throws NullPointerException if an argument or an initial ingredient is null
+	 *
+	 * @since 31.25.0
+	 */
+	<V> void register(
+		IIngredientTypeWithSubtypes<?, V> ingredientType,
+		Collection<V> allIngredients,
+		IIngredientHelper<V> ingredientHelper,
+		IIngredientRenderer<V> ingredientRenderer,
+		Codec<V> ingredientCodec,
+		ISubtypeInterpreter<V> fallbackSubtypeInterpreter
 	);
 }

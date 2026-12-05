@@ -19,28 +19,27 @@ import org.jetbrains.annotations.ApiStatus;
 public interface ISubtypeRegistration {
 
 	/**
-	 * Add an interpreter to allow JEI to understand the differences between ingredient subtypes.
-	 * This interpreter should account for Components and anything else
-	 * that's relevant to differentiating the ingredient's subtypes.
+	 * Registers an interpreter that contributes subtype data for the given base.
+	 * The ingredient type's fallback applies only to bases with no registered interpreters.
+	 * Each plugin can register multiple interpreters for the same base.
+	 * JEI combines contributions in plugin UID order and preserves each plugin's registration order.
+	 * If every registered interpreter returns null in a context, the base has no subtype data in that context.
 	 *
-	 * @param type        the ingredient type (for example {@link VanillaTypes#ITEM_STACK}
-	 * @param base        the base of the ingredient that has subtypes (for example, {@link Items#ENCHANTED_BOOK}).
-	 *                       All ingredients with this base will use the given interpreter.
-	 * @param interpreter the interpreter for the ingredient's subtypes
+	 * @param type        the ingredient type (for example {@link VanillaTypes#ITEM_STACK})
+	 * @param base        the base ingredient (for example {@link Items#ENCHANTED_BOOK})
+	 * @param interpreter supplies subtype data for the requested context, or null to omit its contribution
 	 *
 	 * @since 19.9.0
 	 */
 	<B, I> void registerSubtypeInterpreter(IIngredientTypeWithSubtypes<B, I> type, B base, ISubtypeInterpreter<I> interpreter);
 
 	/**
-	 * Add an interpreter to allow JEI to understand the differences between ingredient subtypes.
-	 * This interpreter should account for Components and anything else
-	 * that's relevant to differentiating the ingredient's subtypes.
+	 * Registers an interpreter that contributes subtype data for the given item.
 	 *
-	 * @param item        the item base of the ItemStack that has subtypes (for example, {@link Items#ENCHANTED_BOOK}).
-	 *                       All ItemStacks with this base will use the given interpreter.
-	 * @param interpreter the interpreter for the ItemStack's subtypes
+	 * @param item        the item base of the ItemStack (for example {@link Items#ENCHANTED_BOOK})
+	 * @param interpreter supplies subtype data for the requested context, or null to omit its contribution
 	 *
+	 * @see #registerSubtypeInterpreter(IIngredientTypeWithSubtypes, Object, ISubtypeInterpreter)
 	 * @since 19.9.0
 	 */
 	default void registerSubtypeInterpreter(Item item, ISubtypeInterpreter<ItemStack> interpreter) {
@@ -48,13 +47,13 @@ public interface ISubtypeRegistration {
 	}
 
 	/**
-	 * Add an interpreter to allow JEI to understand the differences between ingredient subtypes,
-	 * by looking at the ItemStack's data components.
+	 * Registers an interpreter that contributes the selected data component values in every context.
 	 *
 	 * @param item               the item base of the ItemStack that has subtypes (for example, {@link Items#ENCHANTED_BOOK}).
 	 *                           All ItemStacks with this base will use the given interpreter.
 	 * @param dataComponentTypes the data component types that is used for the ItemStack's subtypes
 	 *
+	 * @see #registerSubtypeInterpreter(Item, ISubtypeInterpreter)
 	 * @since 20.0.0
 	 */
 	void registerFromDataComponentTypes(Item item, DataComponentType<?>... dataComponentTypes);

@@ -83,8 +83,7 @@ public interface IIngredientHelper<V> {
 	}
 
 	/**
-	 * Return true if the given ingredient can have subtypes.
-	 * For example in the vanilla game an enchanted book may have subtypes, but an apple does not.
+	 * Returns true if the given ingredient can have subtypes, including variants identified by the type's fallback interpreter.
 	 * <p>
 	 * This is used as an optimization to skip some processing for ingredients that never have subtypes.
 	 *

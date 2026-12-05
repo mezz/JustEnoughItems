@@ -35,13 +35,19 @@ final class RegisteredIngredientIndex<T> {
 		ingredients.forEach(this::add);
 	}
 
+	public void addAllIfAbsent(Collection<ITypedIngredient<T>> ingredients) {
+		ingredients.forEach(ingredient -> add(ingredient, false));
+	}
+
 	public void add(ITypedIngredient<T> ingredient) {
-		@Nullable
+		add(ingredient, true);
+	}
+
+	private void add(ITypedIngredient<T> ingredient, boolean replaceExisting) {
 		Object uid = getUid(ingredient);
-		if (uid == null) {
+		if (uid == null || (!replaceExisting && ingredientsByUid.containsKey(uid))) {
 			return;
 		}
-		@Nullable
 		Object groupingUid = getGroupingUid(ingredient);
 
 		ITypedIngredient<T> previous = ingredientsByUid.put(uid, ingredient);
@@ -50,7 +56,6 @@ final class RegisteredIngredientIndex<T> {
 			return;
 		}
 
-		@Nullable
 		Object previousGroupingUid = getGroupingUid(previous);
 		if (Objects.equals(previousGroupingUid, groupingUid)) {
 			replaceInGroup(groupingUid, previous, ingredient);
@@ -65,7 +70,6 @@ final class RegisteredIngredientIndex<T> {
 	}
 
 	public void remove(ITypedIngredient<T> ingredient) {
-		@Nullable
 		Object uid = getUid(ingredient);
 		if (uid == null) {
 			return;
@@ -73,7 +77,6 @@ final class RegisteredIngredientIndex<T> {
 		ITypedIngredient<T> removed = getIngredientByUid(uid);
 		if (removed != null) {
 			ingredientsByUid.remove(uid);
-			@Nullable
 			Object groupingUid = getGroupingUid(removed);
 			removeFromGroup(groupingUid, removed);
 		}
@@ -150,7 +153,7 @@ final class RegisteredIngredientIndex<T> {
 	private Object getUid(ITypedIngredient<T> ingredient) {
 		try {
 			return ingredientHelper.getUid(ingredient, UidContext.Ingredient);
-		} catch (RuntimeException e) {
+		} catch (RuntimeException | LinkageError e) {
 			logBrokenIngredient(ingredient, e);
 			return null;
 		}
@@ -166,11 +169,11 @@ final class RegisteredIngredientIndex<T> {
 		}
 	}
 
-	private void logBrokenIngredient(ITypedIngredient<T> ingredient, RuntimeException e) {
+	private void logBrokenIngredient(ITypedIngredient<T> ingredient, Throwable e) {
 		try {
 			String ingredientInfo = ingredientHelper.getErrorInfo(ingredient.getIngredient());
 			LOGGER.warn("Found a broken ingredient {}", ingredientInfo, e);
-		} catch (RuntimeException e2) {
+		} catch (RuntimeException | LinkageError e2) {
 			LOGGER.warn("Found a broken ingredient.", e2);
 		}
 	}

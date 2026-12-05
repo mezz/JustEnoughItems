@@ -14,23 +14,22 @@ import org.jetbrains.annotations.ApiStatus;
 @ApiStatus.NonExtendable
 public interface IStackHelper {
 	/**
-	 * Gets the unique identifier for a stack, ignoring NBT on items without subtypes, and uses the {@link ISubtypeManager}.
-	 * If two unique identifiers are equal, then the items can be considered equivalent.
+	 * Gets the stack's unique identifier in the given context. Includes the item and any subtype data
+	 * provided by {@link ISubtypeManager}.
 	 *
 	 * @since 19.9.0
 	 */
 	Object getUidForStack(ItemStack stack, UidContext context);
 
 	/**
-	 * Gets the unique identifier for a stack, ignoring NBT on items without subtypes, and uses the {@link ISubtypeManager}.
-	 * If two unique identifiers are equal, then the items can be considered equivalent.
+	 * Gets the unique identifier of a typed stack using the same rules as {@link #getUidForStack(ItemStack, UidContext)}.
 	 *
 	 * @since 19.19.4
 	 */
 	Object getUidForStack(ITypedIngredient<ItemStack> stack, UidContext context);
 
 	/**
-	 * Similar to ItemStack.areItemStacksEqual but ignores NBT on items without subtypes, and uses the {@link ISubtypeManager}
+	 * Compares stacks using their unique identifiers in the given context. Two null stacks are equivalent.
 	 * @since 7.3.0
 	 */
 	boolean isEquivalent(@Nullable ItemStack lhs, @Nullable ItemStack rhs, UidContext context);

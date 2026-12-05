@@ -80,12 +80,13 @@ public final class PluginLoader {
 	public static SubtypeManager registerSubtypes(StartData data) {
 		IPlatformFluidHelperInternal<?> fluidHelper = Services.PLATFORM.getFluidHelper();
 		List<IModPlugin> plugins = data.plugins();
-		SubtypeRegistration subtypeRegistration = new SubtypeRegistration();
-		PluginCaller.callOnPlugins("Registering item subtypes", plugins, p -> p.registerItemSubtypes(subtypeRegistration));
-		PluginCaller.callOnPlugins("Registering fluid subtypes", plugins, p -> {
-			p.registerFluidSubtypes(subtypeRegistration, fluidHelper);
+		SubtypeInterpreters subtypeInterpreters = new SubtypeInterpreters();
+		PluginCaller.callOnPlugins("Registering item subtypes", plugins, p -> {
+			p.registerItemSubtypes(new SubtypeRegistration(subtypeInterpreters, p.getPluginUid()));
 		});
-		SubtypeInterpreters subtypeInterpreters = subtypeRegistration.getInterpreters();
+		PluginCaller.callOnPlugins("Registering fluid subtypes", plugins, p -> {
+			p.registerFluidSubtypes(new SubtypeRegistration(subtypeInterpreters, p.getPluginUid()), fluidHelper);
+		});
 		return new SubtypeManager(subtypeInterpreters);
 	}
 

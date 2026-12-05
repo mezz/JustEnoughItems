@@ -47,7 +47,7 @@ public class IngredientInfo<T> {
 		this.registeringPluginUid = registeringPluginUid;
 
 		this.ingredientIndex = new RegisteredIngredientIndex<>(ingredientHelper);
-		this.ingredientIndex.addAll(ingredients);
+		this.ingredientIndex.addAllIfAbsent(ingredients);
 
 		this.aliases = new ListMultiMap<>();
 		this.baseAliases = new ListMultiMap<>(new IdentityHashMap<>(), ArrayList::new);

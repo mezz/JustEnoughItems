@@ -80,6 +80,7 @@ import mezz.jei.library.plugins.vanilla.ingredients.ItemStackListFactory;
 import mezz.jei.library.plugins.vanilla.ingredients.fluid.FluidIngredientHelper;
 import mezz.jei.library.plugins.vanilla.ingredients.fluid.FluidStackListFactory;
 import mezz.jei.library.plugins.vanilla.ingredients.subtypes.EnchantedBookSubtypeInterpreter;
+import mezz.jei.library.plugins.vanilla.ingredients.subtypes.ItemStackSubtypeInterpreter;
 import mezz.jei.library.plugins.vanilla.ingredients.subtypes.LightSubtypeInterpreter;
 import mezz.jei.library.plugins.vanilla.ingredients.subtypes.PotionSubtypeInterpreter;
 import mezz.jei.library.plugins.vanilla.stonecutting.StoneCuttingRecipeCategory;
@@ -179,6 +180,10 @@ public class VanillaPlugin implements IModPlugin {
 		registration.registerFromDataComponentTypes(Items.PAINTING, DataComponents.PAINTING_VARIANT);
 		registration.registerFromDataComponentTypes(Items.GOAT_HORN, DataComponents.INSTRUMENT);
 		registration.registerFromDataComponentTypes(Items.FIREWORK_ROCKET, DataComponents.FIREWORKS);
+		registration.registerSubtypeInterpreter(Items.FIREWORK_ROCKET, (stack, context) -> switch (context) {
+			case Ingredient -> stack.get(DataComponents.CUSTOM_NAME);
+			case Recipe -> null;
+		});
 		registration.registerFromDataComponentTypes(Items.FIREWORK_STAR, DataComponents.FIREWORK_EXPLOSION);
 		registration.registerFromDataComponentTypes(Items.SUSPICIOUS_STEW, DataComponents.SUSPICIOUS_STEW_EFFECTS);
 		registration.registerFromDataComponentTypes(Items.OMINOUS_BOTTLE, DataComponents.OMINOUS_BOTTLE_AMPLIFIER);
@@ -190,17 +195,17 @@ public class VanillaPlugin implements IModPlugin {
 	public void registerIngredients(IModIngredientRegistration registration) {
 		ISubtypeManager subtypeManager = registration.getSubtypeManager();
 		IColorHelper colorHelper = registration.getColorHelper();
+		List<String> ignoredComponents = Internal.getClientConfigs().getClientConfig().ignoredIngredientComponents().get();
 
 		StackHelper stackHelper = new StackHelper(subtypeManager);
 		ItemStackHelper itemStackHelper = new ItemStackHelper(stackHelper, colorHelper);
-		List<ItemStack> itemStacks = ItemStackListFactory.create(stackHelper, itemStackHelper);
-		ItemStackRenderer itemStackRenderer = new ItemStackRenderer();
 		registration.register(
 			VanillaTypes.ITEM_STACK,
-			itemStacks,
+			ItemStackListFactory.create(),
 			itemStackHelper,
-			itemStackRenderer,
-			ItemStackCodecs.createStrictSingleItemCodec()
+			new ItemStackRenderer(),
+			ItemStackCodecs.createStrictSingleItemCodec(),
+			ItemStackSubtypeInterpreter.fromIgnoredComponentIds(ignoredComponents)
 		);
 
 		IPlatformFluidHelperInternal<?> platformFluidHelper = Services.PLATFORM.getFluidHelper();

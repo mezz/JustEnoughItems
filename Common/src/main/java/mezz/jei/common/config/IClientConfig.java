@@ -28,6 +28,8 @@ public interface IClientConfig {
 
 	IConfigValue<Boolean> hideIngredientsWhenNotSearching();
 
+	IConfigValue<List<String>> ignoredIngredientComponents();
+
 	IConfigValue<GiveMode> giveMode();
 
 	IConfigValue<Boolean> cheatToHotbarUsingHotkeysEnabled();

@@ -9,6 +9,7 @@ import mezz.jei.api.ingredients.IIngredientRenderer;
 import mezz.jei.api.ingredients.IIngredientType;
 import mezz.jei.api.ingredients.IIngredientTypeWithSubtypes;
 import mezz.jei.api.ingredients.ITypedIngredient;
+import mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter;
 import mezz.jei.api.ingredients.subtypes.ISubtypeManager;
 import mezz.jei.api.registration.IExtraIngredientRegistration;
 import mezz.jei.api.registration.IIngredientAliasRegistration;
@@ -21,6 +22,7 @@ import mezz.jei.common.util.ErrorUtil;
 import mezz.jei.library.ingredients.IngredientInfo;
 import mezz.jei.library.ingredients.IngredientManager;
 import mezz.jei.library.ingredients.RegisteredIngredients;
+import mezz.jei.library.ingredients.subtypes.SubtypeManager;
 import mezz.jei.common.ingredients.TypedIngredient;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.context.ContextMap;
@@ -31,29 +33,31 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.SequencedMap;
+import java.util.Set;
 
 public class IngredientManagerBuilder implements IModIngredientRegistration, IIngredientAliasRegistration, IExtraIngredientRegistration {
 	private static final Logger LOGGER = LogManager.getLogger();
 
 	private final SequencedMap<IIngredientType<?>, IngredientInfo<?>> ingredientInfos = new LinkedHashMap<>();
-	private final ISubtypeManager subtypeManager;
+	private final Set<IIngredientType<?>> registeringTypes = new HashSet<>();
+	private final SubtypeManager subtypeManager;
 	private final IColorHelper colorHelper;
 	private final ContextMap contextMap;
 	private final SlotDisplayInterpreterRegistration slotDisplayInterpreterRegistration = new SlotDisplayInterpreterRegistration();
 	@Nullable
 	private Identifier registeringPluginUid;
 
-	public IngredientManagerBuilder(ISubtypeManager subtypeManager, IColorHelper colorHelper, ContextMap contextMap) {
+	public IngredientManagerBuilder(SubtypeManager subtypeManager, IColorHelper colorHelper, ContextMap contextMap) {
 		this.subtypeManager = subtypeManager;
 		this.colorHelper = colorHelper;
 		this.contextMap = contextMap;
 	}
 
 	public void registerIngredients(IModPlugin plugin) {
-		@Nullable
 		Identifier previousPluginUid = registeringPluginUid;
 		registeringPluginUid = plugin.getPluginUid();
 		try {
@@ -65,6 +69,45 @@ public class IngredientManagerBuilder implements IModIngredientRegistration, IIn
 
 	@Override
 	public <V> void register(
+		IIngredientType<V> ingredientType,
+		Collection<V> allIngredients,
+		IIngredientHelper<V> ingredientHelper,
+		IIngredientRenderer<V> ingredientRenderer,
+		Codec<V> ingredientCodec
+	) {
+		validateAndReserveRegistration(ingredientType, allIngredients, ingredientHelper, ingredientRenderer, ingredientCodec);
+		try {
+			registerIngredients(ingredientType, allIngredients, ingredientHelper, ingredientRenderer, ingredientCodec);
+		} finally {
+			registeringTypes.remove(ingredientType);
+		}
+	}
+
+	@Override
+	public <V> void register(
+		IIngredientTypeWithSubtypes<?, V> ingredientType,
+		Collection<V> allIngredients,
+		IIngredientHelper<V> ingredientHelper,
+		IIngredientRenderer<V> ingredientRenderer,
+		Codec<V> ingredientCodec,
+		ISubtypeInterpreter<V> fallbackSubtypeInterpreter
+	) {
+		ErrorUtil.checkNotNull(fallbackSubtypeInterpreter, "fallbackSubtypeInterpreter");
+		validateAndReserveRegistration(ingredientType, allIngredients, ingredientHelper, ingredientRenderer, ingredientCodec);
+		try {
+			subtypeManager.registerTypeFallback(ingredientType, fallbackSubtypeInterpreter);
+			try {
+				registerIngredients(ingredientType, allIngredients, ingredientHelper, ingredientRenderer, ingredientCodec);
+			} catch (RuntimeException | Error e) {
+				subtypeManager.removeTypeFallback(ingredientType);
+				throw e;
+			}
+		} finally {
+			registeringTypes.remove(ingredientType);
+		}
+	}
+
+	private <V> void validateAndReserveRegistration(
 		IIngredientType<V> ingredientType,
 		Collection<V> allIngredients,
 		IIngredientHelper<V> ingredientHelper,
@@ -84,11 +127,18 @@ public class IngredientManagerBuilder implements IModIngredientRegistration, IIn
 			"the default ingredient renderer registered here will be used for drawing " +
 				"ingredients in the ingredient list, and it must have a height of 16"
 		);
-
-		if (ingredientInfos.containsKey(ingredientType)) {
+		if (ingredientInfos.containsKey(ingredientType) || !registeringTypes.add(ingredientType)) {
 			throw new IllegalArgumentException("Ingredient type has already been registered: " + ingredientType.getIngredientClass());
 		}
+	}
 
+	private <V> void registerIngredients(
+		IIngredientType<V> ingredientType,
+		Collection<V> allIngredients,
+		IIngredientHelper<V> ingredientHelper,
+		IIngredientRenderer<V> ingredientRenderer,
+		Codec<V> ingredientCodec
+	) {
 		List<ITypedIngredient<V>> allTypedIngredients = new ArrayList<>(allIngredients.size());
 		for (V ingredient : allIngredients) {
 			if (!ingredientHelper.isIngredientOnServer(ingredient)) {

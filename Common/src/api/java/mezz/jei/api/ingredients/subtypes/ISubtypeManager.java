@@ -45,8 +45,7 @@ public interface ISubtypeManager {
 	<B, T> Object getSubtypeData(IIngredientTypeWithSubtypes<B, T> ingredientType, ITypedIngredient<T> typedIngredient, UidContext context);
 
 	/**
-	 * Return true if the given ItemStack can have subtypes.
-	 * For example in the vanilla game an enchanted book may have subtypes, but an apple does not.
+	 * Returns true if a subtype interpreter is available for the stack, including a type fallback.
 	 *
 	 * @see ISubtypeRegistration#registerSubtypeInterpreter
 	 * @see ISubtypeManager#getSubtypeData
@@ -58,8 +57,8 @@ public interface ISubtypeManager {
 	}
 
 	/**
-	 * Return true if the given ingredient can have subtypes.
-	 * For example in the vanilla game an enchanted book may have subtypes, but an apple does not.
+	 * Returns true if a subtype interpreter is available for the ingredient in any context,
+	 * including a type fallback.
 	 *
 	 * @see ISubtypeRegistration#registerSubtypeInterpreter
 	 * @see ISubtypeManager#getSubtypeData

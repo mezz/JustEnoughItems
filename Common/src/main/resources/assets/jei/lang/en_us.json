@@ -352,6 +352,8 @@
   "jei.config.client.ingredientList.verticalAlignment.description": "Vertical alignment of the ingredient list inside the available area.",
   "jei.config.client.ingredientList.layoutMode": "Layout Mode",
   "jei.config.client.ingredientList.layoutMode.description": "Choose how the ingredient list uses the available screen space.",
+  "jei.config.client.ingredientList.ignoredIngredientComponents": "Ignored Ingredient Components",
+  "jei.config.client.ingredientList.ignoredIngredientComponents.description": "Item data component IDs ignored by the fallback subtype interpreter. The fallback applies to items with no item-specific interpreter.",
   "jei.config.client.bookmarkList": "Bookmark List",
   "jei.config.client.bookmarkList.description": "Options for saved bookmarks and the bookmark list shown on the left side of the screen.",
   "jei.config.client.bookmarkList.maxRows": "Maximum Bookmark List Rows",

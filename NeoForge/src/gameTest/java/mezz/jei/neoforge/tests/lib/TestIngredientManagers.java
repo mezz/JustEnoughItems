@@ -7,6 +7,7 @@ import mezz.jei.api.ingredients.IIngredientHelper;
 import mezz.jei.api.ingredients.IIngredientRenderer;
 import mezz.jei.api.registration.ISlotDisplayInterpreterRegistration;
 import mezz.jei.common.util.StackHelper;
+import mezz.jei.library.ingredients.subtypes.SubtypeInterpreters;
 import mezz.jei.library.ingredients.subtypes.SubtypeManager;
 import mezz.jei.library.ingredients.IIngredientManagerInternal;
 import mezz.jei.library.load.registration.IngredientManagerBuilder;
@@ -15,8 +16,10 @@ import mezz.jei.library.plugins.vanilla.VanillaPlugin;
 import mezz.jei.library.plugins.vanilla.VanillaRecipeFactory;
 import mezz.jei.library.plugins.vanilla.ingredients.ItemStackCodecs;
 import mezz.jei.library.plugins.vanilla.ingredients.ItemStackHelper;
+import mezz.jei.library.plugins.vanilla.ingredients.subtypes.ItemStackSubtypeInterpreter;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -74,7 +77,8 @@ public final class TestIngredientManagers {
 			itemStacks,
 			itemStackHelper,
 			new NoOpItemStackRenderer(),
-			ItemStackCodecs.createStrictSingleItemCodec()
+			ItemStackCodecs.createStrictSingleItemCodec(),
+			new ItemStackSubtypeInterpreter(List.of(DataComponents.DAMAGE, DataComponents.REPAIR_COST))
 		);
 		registerSlotDisplayInterpreters.accept(builder.getSlotDisplayInterpreterRegistration());
 		return builder.build();
@@ -87,9 +91,10 @@ public final class TestIngredientManagers {
 	}
 
 	private static SubtypeManager createVanillaSubtypeManager() {
-		SubtypeRegistration subtypeRegistration = new SubtypeRegistration();
-		new VanillaPlugin().registerItemSubtypes(subtypeRegistration);
-		return new SubtypeManager(subtypeRegistration.getInterpreters());
+		SubtypeInterpreters interpreters = new SubtypeInterpreters();
+		VanillaPlugin vanillaPlugin = new VanillaPlugin();
+		vanillaPlugin.registerItemSubtypes(new SubtypeRegistration(interpreters, vanillaPlugin.getPluginUid()));
+		return new SubtypeManager(interpreters);
 	}
 
 	private static ItemStackHelper createVanillaItemStackHelper(SubtypeManager subtypeManager, IColorHelper colorHelper) {
