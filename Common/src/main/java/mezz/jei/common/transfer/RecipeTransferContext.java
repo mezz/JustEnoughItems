@@ -11,6 +11,8 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import java.util.function.BiConsumer;
 
 public class RecipeTransferContext<R, C extends AbstractContainerMenu> implements IRecipeTransferContext<R, C> {
+	private static int nextTransferId = 1;
+
 	private final int transferId;
 	private final R recipe;
 	private final IRecipeType<R> recipeType;
@@ -21,24 +23,23 @@ public class RecipeTransferContext<R, C extends AbstractContainerMenu> implement
 	private final BiConsumer<IRecipeTransferContext<R, C>, RecipeTransferResult> completionHandler;
 
 	public RecipeTransferContext(
-		int transferId,
 		R recipe,
 		IRecipeType<R> recipeType,
 		AbstractContainerScreen<C> screen,
 		IRecipeSlotsView recipeSlots,
 		Player player,
 		boolean maxTransfer,
-		RecipeTransferLifecycleManager recipeTransferLifecycleManager
+		BiConsumer<IRecipeTransferContext<R, C>, RecipeTransferResult> completionHandler
 	) {
 		this(
-			transferId,
+			nextTransferId(),
 			recipe,
 			recipeType,
 			screen,
 			recipeSlots,
 			player,
 			maxTransfer,
-			recipeTransferLifecycleManager::completeRecipeTransfer
+			completionHandler
 		);
 	}
 
@@ -60,6 +61,14 @@ public class RecipeTransferContext<R, C extends AbstractContainerMenu> implement
 		this.player = player;
 		this.maxTransfer = maxTransfer;
 		this.completionHandler = completionHandler;
+	}
+
+	private static int nextTransferId() {
+		int transferId = nextTransferId++;
+		if (nextTransferId <= 0) {
+			nextTransferId = 1;
+		}
+		return transferId;
 	}
 
 	public static <R, C extends AbstractContainerMenu> RecipeTransferContext<R, C> copyWithRecipeSlots(

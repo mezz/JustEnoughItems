@@ -83,14 +83,13 @@ public class RecipeTransferManager implements IRecipeTransferManager {
 		IRecipeTransferHandler<C, R> transferHandler = recipeTransferHandler.get();
 		IRecipeSlotsView recipeSlotsView = recipeLayout.getRecipeSlotsView();
 		RecipeTransferContext<R, C> context = new RecipeTransferContext<>(
-			recipeTransferLifecycleManager.getNextTransferId(),
 			recipeLayout.getRecipe(),
 			recipeCategory.getRecipeType(),
 			screen,
 			recipeSlotsView,
 			player,
 			maxTransfer,
-			recipeTransferLifecycleManager
+			recipeTransferLifecycleManager::completeRecipeTransfer
 		);
 		if (doTransfer) {
 			recipeTransferLifecycleManager.beforeRecipeTransfer(context);

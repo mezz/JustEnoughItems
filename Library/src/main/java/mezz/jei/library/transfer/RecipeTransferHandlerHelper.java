@@ -11,6 +11,7 @@ import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandlerHelper;
 import mezz.jei.api.recipe.transfer.IRecipeTransferInfo;
+import mezz.jei.api.recipe.transfer.RecipeTransferResult;
 import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.runtime.IIngredientManager;
 import mezz.jei.common.ingredients.TypedIngredient;
@@ -22,8 +23,10 @@ import mezz.jei.common.util.ImmutableSize2i;
 import mezz.jei.library.gui.helpers.CraftingGridHelper;
 import mezz.jei.library.plugins.vanilla.crafting.CraftingRecipeCategory;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
@@ -37,6 +40,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 public class RecipeTransferHandlerHelper implements IRecipeTransferHandlerHelper {
@@ -89,6 +93,26 @@ public class RecipeTransferHandlerHelper implements IRecipeTransferHandlerHelper
 		ErrorUtil.checkNotNull(recipeTransferInfo, "recipeTransferInfo");
 		return new BasicRecipeTransferHandler<>(serverConnection, stackHelper, this, recipeTransferInfo);
 
+	}
+
+	@Override
+	public <C extends AbstractContainerMenu, R> IRecipeTransferContext<R, C> createRecipeTransferContext(
+		AbstractContainerScreen<C> screen,
+		R recipe,
+		IRecipeType<R> recipeType,
+		IRecipeSlotsView recipeSlots,
+		Player player,
+		boolean maxTransfer,
+		Consumer<RecipeTransferResult> onComplete
+	) {
+		ErrorUtil.assertMainThread();
+		ErrorUtil.checkNotNull(screen, "screen");
+		ErrorUtil.checkNotNull(recipe, "recipe");
+		ErrorUtil.checkNotNull(recipeType, "recipeType");
+		ErrorUtil.checkNotNull(recipeSlots, "recipeSlots");
+		ErrorUtil.checkNotNull(player, "player");
+		ErrorUtil.checkNotNull(onComplete, "onComplete");
+		return new RecipeTransferContext<>(recipe, recipeType, screen, recipeSlots, player, maxTransfer, (context, result) -> onComplete.accept(result));
 	}
 
 	@Override

@@ -11,19 +11,10 @@ import java.util.List;
 
 public final class RecipeTransferLifecycleManager {
 	private static final Logger LOGGER = LogManager.getLogger();
-	private static int nextTransferId = 1;
 	private final List<IRecipeTransferListener> recipeTransferListeners;
 
 	public RecipeTransferLifecycleManager(List<IRecipeTransferListener> recipeTransferListeners) {
 		this.recipeTransferListeners = List.copyOf(recipeTransferListeners);
-	}
-
-	public int getNextTransferId() {
-		int transferId = nextTransferId++;
-		if (nextTransferId <= 0) {
-			nextTransferId = 1;
-		}
-		return transferId;
 	}
 
 	public void beforeRecipeTransfer(IRecipeTransferContext<?, ?> context) {

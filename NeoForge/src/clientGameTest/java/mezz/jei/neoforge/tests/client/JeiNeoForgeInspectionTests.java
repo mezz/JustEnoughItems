@@ -8,6 +8,8 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotView;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
+import mezz.jei.api.recipe.transfer.IRecipeTransferManager;
+import mezz.jei.api.recipe.transfer.RecipeTransferResult;
 import mezz.jei.api.runtime.IJeiGuiRuntime;
 import mezz.jei.api.runtime.IJeiRuntime;
 import mezz.jei.api.runtime.IRecipesGui;
@@ -27,6 +29,8 @@ import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -35,9 +39,11 @@ import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 final class JeiNeoForgeInspectionTests {
 	private static final Duration TIMEOUT = Duration.ofSeconds(60);
@@ -401,72 +407,104 @@ final class JeiNeoForgeInspectionTests {
 	}
 
 	private static void verifyVanillaTransfers() {
-		for (boolean max : new boolean[]{false, true}) {
-			ClientTestUtil.runOnClient(client -> client.gui.setScreen(new InventoryScreen(client.player)));
-			waitForOverlay();
-			runOnServer(player -> {
-				player.getInventory().clearContent();
-				for (int slot = 1; slot <= 4; slot++) {
-					player.inventoryMenu.getSlot(slot).set(ItemStack.EMPTY);
-				}
-				player.getInventory().setItem(9, new ItemStack(Items.OAK_LOG, 16));
-				player.inventoryMenu.broadcastChanges();
-			});
-			ClientTestUtil.waitUntil(() -> ClientTestUtil.computeOnClient(client -> countLogs(client.player.getInventory()) == 16 && craftingLogCount(client.player.inventoryMenu) == 0),
-				TIMEOUT, () -> "Expected server-synchronized oak logs before recipe transfer");
-			int completedBefore = ClientTestUtil.computeOnClient(client -> InspectionTestPlugin.vanillaCompletions);
-			ClientTestUtil.runOnClient(client -> {
-				IJeiRuntime runtime = InspectionTestPlugin.runtime;
-				IRecipesGui gui = runtime.getGuiRuntime().getRecipesGui();
-				var focus = runtime.getJeiHelpers().getFocusFactory()
-					.createFocus(RecipeIngredientRole.OUTPUT, VanillaTypes.ITEM_STACK, new ItemStack(Items.OAK_PLANKS));
-				gui.show(focus);
-				check(gui.setRecipeCategory(RecipeTypes.CRAFTING), "Select the crafting category for oak planks");
-				IRecipeLayoutDrawable<?> layout = findOakPlanksLayout(gui);
-				if (!(gui.getParentScreen().orElseThrow() instanceof AbstractContainerScreen<?> containerScreen)) {
-					throw new AssertionError("Expected the inventory behind the crafting recipe");
-				}
-				var transfers = runtime.getRecipeTransferManager();
-				check(transfers.transferRecipe(containerScreen, layout, client.player, max, false).isEmpty(), "Vanilla transfer dry run");
-				check(gui.isOpen() && InspectionTestPlugin.vanillaCompletions == completedBefore &&
-					craftingLogCount(client.player.inventoryMenu) == 0 && countLogs(client.player.getInventory()) == 16,
-					"Vanilla dry run must keep the view open and leave inventory contents unchanged");
-				if (max) {
-					layout = createIndependentLayout(runtime, layout);
-					client.gui.screen().onClose();
-				}
-				check(transfers.transferRecipe(containerScreen, layout, client.player, max, true).isEmpty(), "Vanilla transfer request");
-				check(gui.isOpen() != max, "Vanilla transfer must preserve whether the recipe view is open");
-			});
-			int expectedGridCount;
-			String transferMode;
-			if (max) {
-				expectedGridCount = 16;
-				transferMode = "maximum";
-			} else {
-				expectedGridCount = 1;
-				transferMode = "once";
+		verifyVanillaTransfer(false, false);
+		verifyVanillaTransfer(true, false);
+		verifyVanillaTransfer(true, true);
+		org.apache.logging.log4j.LogManager.getLogger().info("Vanilla recipe transfers passed: managed and direct calls, server acknowledgments and inventory contents verified");
+	}
+
+	private static void verifyVanillaTransfer(boolean max, boolean direct) {
+		ClientTestUtil.runOnClient(client -> client.gui.setScreen(new InventoryScreen(client.player)));
+		waitForOverlay();
+		runOnServer(player -> {
+			player.getInventory().clearContent();
+			for (int slot = 1; slot <= 4; slot++) {
+				player.inventoryMenu.getSlot(slot).set(ItemStack.EMPTY);
 			}
-			ClientTestUtil.waitUntil(() -> ClientTestUtil.computeOnClient(client -> InspectionTestPlugin.vanillaCompletions == completedBefore + 1 &&
-				craftingLogCount(client.player.inventoryMenu) == expectedGridCount &&
-				countLogs(client.player.getInventory()) == 16 - expectedGridCount &&
-				client.player.inventoryMenu.getSlot(0).getItem().is(Items.OAK_PLANKS)),
-				TIMEOUT, () -> "Expected " + transferMode + " transfer server acknowledgment and synchronized crafting ingredients");
-			runOnServer(player -> {
-				check(craftingLogCount(player.inventoryMenu) == expectedGridCount, "Server crafting grid after recipe transfer");
-				check(countLogs(player.getInventory()) == 16 - expectedGridCount, "Server inventory after recipe transfer");
-				check(player.inventoryMenu.getSlot(0).getItem().is(Items.OAK_PLANKS), "Server crafting result after recipe transfer");
-			});
-			ClientTestUtil.runOnClient(client -> {
-				IRecipesGui gui = InspectionTestPlugin.runtime.getGuiRuntime().getRecipesGui();
-				check(gui.isOpen() != max, "Server acknowledgment must preserve whether the recipe view is open");
-				if (gui.isOpen()) {
-					client.gui.screen().onClose();
-				}
-				check(client.gui.screen() instanceof InventoryScreen, "Closing the recipe view returns to inventory");
-			});
+			player.getInventory().setItem(9, new ItemStack(Items.OAK_LOG, 16));
+			player.inventoryMenu.broadcastChanges();
+		});
+		ClientTestUtil.waitUntil(() -> ClientTestUtil.computeOnClient(client -> countLogs(client.player.getInventory()) == 16 && craftingLogCount(client.player.inventoryMenu) == 0),
+			TIMEOUT, () -> "Expected server-synchronized oak logs before recipe transfer");
+		int completedBefore = ClientTestUtil.computeOnClient(client -> InspectionTestPlugin.vanillaCompletions);
+		List<RecipeTransferResult> directResults = new ArrayList<>();
+		ClientTestUtil.runOnClient(client -> {
+			IJeiRuntime runtime = InspectionTestPlugin.runtime;
+			IRecipesGui gui = runtime.getGuiRuntime().getRecipesGui();
+			var focus = runtime.getJeiHelpers().getFocusFactory()
+				.createFocus(RecipeIngredientRole.OUTPUT, VanillaTypes.ITEM_STACK, new ItemStack(Items.OAK_PLANKS));
+			gui.show(focus);
+			check(gui.setRecipeCategory(RecipeTypes.CRAFTING), "Select the crafting category for oak planks");
+			IRecipeLayoutDrawable<?> layout = findOakPlanksLayout(gui);
+			if (!(gui.getParentScreen().orElseThrow() instanceof AbstractContainerScreen<?> containerScreen)) {
+				throw new AssertionError("Expected the inventory behind the crafting recipe");
+			}
+			var transfers = runtime.getRecipeTransferManager();
+			check(transfers.transferRecipe(containerScreen, layout, client.player, max, false).isEmpty(), "Vanilla transfer dry run");
+			check(gui.isOpen() && InspectionTestPlugin.vanillaCompletions == completedBefore &&
+				craftingLogCount(client.player.inventoryMenu) == 0 && countLogs(client.player.getInventory()) == 16,
+				"Vanilla dry run must keep the view open and leave inventory contents unchanged");
+			if (max) {
+				layout = createIndependentLayout(runtime, layout);
+				client.gui.screen().onClose();
+			}
+			if (direct) {
+				transferDirectly(transfers, containerScreen, layout, client.player, max, directResults::add);
+			} else {
+				check(transfers.transferRecipe(containerScreen, layout, client.player, max, true).isEmpty(), "Vanilla transfer request");
+			}
+			check(gui.isOpen() != max, "Vanilla transfer must preserve whether the recipe view is open");
+		});
+		int expectedGridCount;
+		if (max) {
+			expectedGridCount = 16;
+		} else {
+			expectedGridCount = 1;
 		}
-		org.apache.logging.log4j.LogManager.getLogger().info("Vanilla recipe transfers passed: once and maximum, server acknowledgments and inventory contents verified");
+		int expectedCompletions;
+		List<RecipeTransferResult> expectedDirectResults;
+		if (direct) {
+			expectedCompletions = completedBefore;
+			expectedDirectResults = List.of(RecipeTransferResult.SUCCESS);
+		} else {
+			expectedCompletions = completedBefore + 1;
+			expectedDirectResults = List.of();
+		}
+		ClientTestUtil.waitUntil(() -> ClientTestUtil.computeOnClient(client -> InspectionTestPlugin.vanillaCompletions == expectedCompletions &&
+			directResults.equals(expectedDirectResults) &&
+			craftingLogCount(client.player.inventoryMenu) == expectedGridCount &&
+			countLogs(client.player.getInventory()) == 16 - expectedGridCount &&
+			client.player.inventoryMenu.getSlot(0).getItem().is(Items.OAK_PLANKS)),
+			TIMEOUT, () -> "Expected transfer server acknowledgment and synchronized crafting ingredients (max=" + max + ", direct=" + direct + ")");
+		runOnServer(player -> {
+			check(craftingLogCount(player.inventoryMenu) == expectedGridCount, "Server crafting grid after recipe transfer");
+			check(countLogs(player.getInventory()) == 16 - expectedGridCount, "Server inventory after recipe transfer");
+			check(player.inventoryMenu.getSlot(0).getItem().is(Items.OAK_PLANKS), "Server crafting result after recipe transfer");
+		});
+		ClientTestUtil.runOnClient(client -> {
+			IRecipesGui gui = InspectionTestPlugin.runtime.getGuiRuntime().getRecipesGui();
+			check(gui.isOpen() != max, "Server acknowledgment must preserve whether the recipe view is open");
+			if (gui.isOpen()) {
+				client.gui.screen().onClose();
+			}
+			check(client.gui.screen() instanceof InventoryScreen, "Closing the recipe view returns to inventory");
+		});
+	}
+
+	private static <C extends AbstractContainerMenu, R> void transferDirectly(
+		IRecipeTransferManager transfers,
+		AbstractContainerScreen<C> screen,
+		IRecipeLayoutDrawable<R> layout,
+		Player player,
+		boolean max,
+		Consumer<RecipeTransferResult> onComplete
+	) {
+		var category = layout.getRecipeCategory();
+		var handler = transfers.getRecipeTransferHandler(screen.getMenu(), category).orElseThrow();
+		var context = InspectionTestPlugin.transferHelper.createRecipeTransferContext(
+			screen, layout.getRecipe(), category.getRecipeType(), layout.getRecipeSlotsView(), player, max, onComplete
+		);
+		check(handler.transferRecipe(context, true) == null, "Direct vanilla transfer request");
 	}
 
 	private static IRecipeLayoutDrawable<?> findOakPlanksLayout(IRecipesGui gui) {

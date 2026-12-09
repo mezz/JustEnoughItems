@@ -65,6 +65,7 @@ public interface IRecipeTransferHandler<C extends AbstractContainerMenu, R> {
 	 * Handles a recipe transfer or checks whether it can be transferred.
 	 *
 	 * Override this method to handle recipe transfers. You can leave the deprecated method unimplemented.
+	 * Use {@link IRecipeTransferHandlerHelper#createRecipeTransferContext} to create a context for a direct call.
 	 *
 	 * When {@code doTransfer} is true, call
 	 * {@link IRecipeTransferContext#completeRecipeTransfer(RecipeTransferResult)}

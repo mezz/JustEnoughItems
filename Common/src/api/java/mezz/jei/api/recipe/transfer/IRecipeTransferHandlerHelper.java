@@ -6,7 +6,9 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.recipe.transfer.IRecipeTransferError.Type;
 import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
@@ -19,6 +21,7 @@ import org.jetbrains.annotations.ApiStatus;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * Helper functions for implementing an {@link IRecipeTransferHandler}.
@@ -77,6 +80,31 @@ public interface IRecipeTransferHandlerHelper {
 	 * @since 11.3.0
 	 */
 	<C extends AbstractContainerMenu, R> IRecipeTransferHandler<C, R> createUnregisteredRecipeTransferHandler(IRecipeTransferInfo<C, R> recipeTransferInfo);
+
+	/**
+	 * Create a context for calling {@link IRecipeTransferHandler#transferRecipe(IRecipeTransferContext, boolean)} directly.
+	 * Call this on the client thread and create a new context for each transfer.
+	 *
+	 * @param screen the screen for the destination menu
+	 * @param recipe the recipe to transfer
+	 * @param recipeType the type of the recipe
+	 * @param recipeSlots the recipe slots and ingredients to transfer
+	 * @param player the player requesting the transfer
+	 * @param maxTransfer whether to transfer as many sets of ingredients as possible instead of one set
+	 * @param onComplete receives the result when the handler reports completion, which may happen asynchronously
+	 * @return the context to pass to the transfer handler
+	 *
+	 * @since 32.2.0
+	 */
+	<C extends AbstractContainerMenu, R> IRecipeTransferContext<R, C> createRecipeTransferContext(
+		AbstractContainerScreen<C> screen,
+		R recipe,
+		IRecipeType<R> recipeType,
+		IRecipeSlotsView recipeSlots,
+		Player player,
+		boolean maxTransfer,
+		Consumer<RecipeTransferResult> onComplete
+	);
 
 	/**
 	 * Try transferring a recipe with alternative sets of inputs.

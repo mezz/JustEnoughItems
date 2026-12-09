@@ -12,6 +12,7 @@ import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.recipe.transfer.IRecipeTransferContext;
 import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
+import mezz.jei.api.recipe.transfer.IRecipeTransferHandlerHelper;
 import mezz.jei.api.recipe.transfer.IRecipeTransferListener;
 import mezz.jei.api.recipe.transfer.RecipeTransferResult;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
@@ -36,6 +37,7 @@ public final class InspectionTestPlugin implements IModPlugin {
 	static final Identifier UID = Identifier.fromNamespaceAndPath("jeiclienttests", "inspection");
 	static final IRecipeType<Integer> TYPE = IRecipeType.create("jeiclienttests", "inspection", Integer.class);
 	static volatile IJeiRuntime runtime;
+	static IRecipeTransferHandlerHelper transferHelper;
 	static int availableCallbacks;
 	static int unavailableCallbacks;
 	static int refreshCallbacks;
@@ -80,6 +82,7 @@ public final class InspectionTestPlugin implements IModPlugin {
 
 	@Override
 	public void registerRecipeTransferHandlers(IRecipeTransferRegistration registration) {
+		transferHelper = registration.getTransferHelper();
 		registration.addRecipeTransferHandler(new Transfer(), TYPE);
 		registration.addRecipeTransferListener(new IRecipeTransferListener() {
 			@Override
