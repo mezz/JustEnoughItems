@@ -26,6 +26,7 @@
       "mezz.jei.fabric.test.ChatItemLinksClientGameTest",
       "mezz.jei.fabric.test.FabricKeyModifiersClientGameTest",
       "mezz.jei.fabric.test.ContainerIngredientShortcutsClientTest",
+      "mezz.jei.fabric.test.RecipeBookExclusionClientGameTest",
       "mezz.jei.fabric.test.CheatToInventoryClientGameTest",
       "mezz.jei.fabric.test.BookmarkManagerClientGameTest",
       "mezz.jei.fabric.test.CheatModeKeyClientTest",
