@@ -106,20 +106,8 @@ public final class DecoratingIngredientRenderer<T> implements IIngredientRendere
 	}
 
 	@Override
-	@Deprecated(since = "30.26.0", forRemoval = true)
-	public List<Component> getTooltip(T ingredient, TooltipFlag tooltipFlag) {
-		return delegate.getTooltip(ingredient, tooltipFlag);
-	}
-
-	@Override
 	public List<Component> getTooltip(T ingredient, Item.TooltipContext tooltipContext, @Nullable Player player, TooltipFlag tooltipFlag) {
 		return delegate.getTooltip(ingredient, tooltipContext, player, tooltipFlag);
-	}
-
-	@Override
-	@Deprecated(since = "30.26.0", forRemoval = true)
-	public void getTooltip(ITooltipBuilder tooltip, T ingredient, TooltipFlag tooltipFlag) {
-		delegate.getTooltip(tooltip, ingredient, tooltipFlag);
 	}
 
 	@Override

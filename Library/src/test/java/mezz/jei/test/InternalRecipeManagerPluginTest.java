@@ -4,7 +4,6 @@ import com.google.common.collect.ImmutableListMultimap;
 import com.mojang.serialization.Codec;
 import mezz.jei.api.gui.builder.IIngredientAcceptor;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
-import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.ingredients.IIngredientHelper;
 import mezz.jei.api.ingredients.IIngredientRenderer;
@@ -661,20 +660,6 @@ public class InternalRecipeManagerPluginTest {
 		}
 
 		@Override
-		@Deprecated(since = "30.26.0", forRemoval = true)
-		@SuppressWarnings("removal")
-		public List<Component> getTooltip(TestIngredient ingredient, TooltipFlag tooltipFlag) {
-			return getTooltip(ingredient, Item.TooltipContext.EMPTY, null, tooltipFlag);
-		}
-
-		@Override
-		@Deprecated(since = "30.26.0", forRemoval = true)
-		@SuppressWarnings("removal")
-		public void getTooltip(ITooltipBuilder tooltip, TestIngredient ingredient, TooltipFlag tooltipFlag) {
-			getTooltip(tooltip, ingredient, Item.TooltipContext.EMPTY, null, tooltipFlag);
-		}
-
-		@Override
 		public List<Component> getTooltip(TestIngredient ingredient, Item.TooltipContext tooltipContext, @Nullable Player player, TooltipFlag tooltipFlag) {
 			return List.of(Component.literal(Integer.toString(ingredient.number())));
 		}
@@ -715,20 +700,6 @@ public class InternalRecipeManagerPluginTest {
 	private static class OtherTestIngredientRenderer implements IIngredientRenderer<OtherTestIngredient> {
 		@Override
 		public void render(GuiGraphicsExtractor guiGraphics, OtherTestIngredient ingredient) {
-		}
-
-		@Override
-		@Deprecated(since = "30.26.0", forRemoval = true)
-		@SuppressWarnings("removal")
-		public List<Component> getTooltip(OtherTestIngredient ingredient, TooltipFlag tooltipFlag) {
-			return getTooltip(ingredient, Item.TooltipContext.EMPTY, null, tooltipFlag);
-		}
-
-		@Override
-		@Deprecated(since = "30.26.0", forRemoval = true)
-		@SuppressWarnings("removal")
-		public void getTooltip(ITooltipBuilder tooltip, OtherTestIngredient ingredient, TooltipFlag tooltipFlag) {
-			getTooltip(tooltip, ingredient, Item.TooltipContext.EMPTY, null, tooltipFlag);
 		}
 
 		@Override

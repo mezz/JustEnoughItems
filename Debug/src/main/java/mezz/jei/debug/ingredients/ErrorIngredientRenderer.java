@@ -1,6 +1,5 @@
 package mezz.jei.debug.ingredients;
 
-import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.ingredients.IIngredientHelper;
 import mezz.jei.api.ingredients.IIngredientRenderer;
 import net.minecraft.ChatFormatting;
@@ -33,20 +32,6 @@ public class ErrorIngredientRenderer implements IIngredientRenderer<ErrorIngredi
 			guiGraphics.text(font, "JEI", 0, 0, 0xFFFF0000, false);
 			guiGraphics.text(font, "TEST", 0, 8, 0xFFFF0000, false);
 		}
-	}
-
-	@Override
-	@Deprecated(since = "30.26.0", forRemoval = true)
-	@SuppressWarnings("removal")
-	public List<Component> getTooltip(ErrorIngredient ingredient, TooltipFlag tooltipFlag) {
-		return getTooltip(ingredient, Item.TooltipContext.EMPTY, null, tooltipFlag);
-	}
-
-	@Override
-	@Deprecated(since = "30.26.0", forRemoval = true)
-	@SuppressWarnings("removal")
-	public void getTooltip(ITooltipBuilder tooltip, ErrorIngredient ingredient, TooltipFlag tooltipFlag) {
-		getTooltip(tooltip, ingredient, Item.TooltipContext.EMPTY, null, tooltipFlag);
 	}
 
 	@Override

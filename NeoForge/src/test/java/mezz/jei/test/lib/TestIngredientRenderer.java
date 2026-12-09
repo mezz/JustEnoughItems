@@ -1,6 +1,5 @@
 package mezz.jei.test.lib;
 
-import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.ingredients.IIngredientRenderer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -15,20 +14,6 @@ class TestIngredientRenderer implements IIngredientRenderer<TestIngredient> {
 	@Override
 	public void render(GuiGraphicsExtractor guiGraphics, TestIngredient ingredient) {
 
-	}
-
-	@Override
-	@Deprecated(since = "30.26.0", forRemoval = true)
-	@SuppressWarnings("removal")
-	public List<Component> getTooltip(TestIngredient ingredient, TooltipFlag tooltipFlag) {
-		return getTooltip(ingredient, Item.TooltipContext.EMPTY, null, tooltipFlag);
-	}
-
-	@Override
-	@Deprecated(since = "30.26.0", forRemoval = true)
-	@SuppressWarnings("removal")
-	public void getTooltip(ITooltipBuilder tooltip, TestIngredient ingredient, TooltipFlag tooltipFlag) {
-		getTooltip(tooltip, ingredient, Item.TooltipContext.EMPTY, null, tooltipFlag);
 	}
 
 	@Override

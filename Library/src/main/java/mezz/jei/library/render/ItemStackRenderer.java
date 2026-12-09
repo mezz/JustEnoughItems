@@ -1,7 +1,6 @@
 package mezz.jei.library.render;
 
 import mezz.jei.api.ingredients.rendering.IIngredientRenderContext;
-import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.ingredients.IIngredientRenderer;
 import mezz.jei.common.platform.IPlatformRenderHelper;
 import mezz.jei.common.platform.Services;
@@ -35,24 +34,6 @@ public class ItemStackRenderer implements IIngredientRenderer<ItemStack> {
 		if (ingredient != null) {
 			guiGraphics.fakeItem(ingredient, posX, posY);
 		}
-	}
-
-	@Override
-	@Deprecated(since = "30.26.0", forRemoval = true)
-	@SuppressWarnings("removal")
-	public List<Component> getTooltip(ItemStack ingredient, TooltipFlag tooltipFlag) {
-		Minecraft minecraft = Minecraft.getInstance();
-		Item.TooltipContext tooltipContext = Item.TooltipContext.of(minecraft.level);
-		return getTooltip(ingredient, tooltipContext, minecraft.player, tooltipFlag);
-	}
-
-	@Override
-	@Deprecated(since = "30.26.0", forRemoval = true)
-	@SuppressWarnings("removal")
-	public void getTooltip(ITooltipBuilder tooltip, ItemStack ingredient, TooltipFlag tooltipFlag) {
-		Minecraft minecraft = Minecraft.getInstance();
-		Item.TooltipContext tooltipContext = Item.TooltipContext.of(minecraft.level);
-		getTooltip(tooltip, ingredient, tooltipContext, minecraft.player, tooltipFlag);
 	}
 
 	@Override

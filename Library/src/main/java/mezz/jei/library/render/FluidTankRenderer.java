@@ -1,7 +1,6 @@
 package mezz.jei.library.render;
 
 import com.google.common.base.Preconditions;
-import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.drawable.TilingDirection;
 import mezz.jei.api.ingredients.IIngredientRenderer;
 import mezz.jei.api.ingredients.IIngredientTypeWithSubtypes;
@@ -9,7 +8,6 @@ import mezz.jei.common.platform.IPlatformFluidHelperInternal;
 import mezz.jei.common.platform.IPlatformRenderHelper;
 import mezz.jei.common.platform.Services;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.renderer.texture.SpriteContents;
@@ -195,24 +193,6 @@ public class FluidTankRenderer<T> implements IIngredientRenderer<T> {
 			return 0;
 		}
 		return sprite - remainder;
-	}
-
-	@Override
-	@Deprecated(since = "30.26.0", forRemoval = true)
-	@SuppressWarnings("removal")
-	public List<Component> getTooltip(T fluidStack, TooltipFlag tooltipFlag) {
-		Minecraft minecraft = Minecraft.getInstance();
-		Item.TooltipContext tooltipContext = Item.TooltipContext.of(minecraft.level);
-		return getTooltip(fluidStack, tooltipContext, minecraft.player, tooltipFlag);
-	}
-
-	@Override
-	@Deprecated(since = "30.26.0", forRemoval = true)
-	@SuppressWarnings("removal")
-	public void getTooltip(ITooltipBuilder tooltip, T fluidStack, TooltipFlag tooltipFlag) {
-		Minecraft minecraft = Minecraft.getInstance();
-		Item.TooltipContext tooltipContext = Item.TooltipContext.of(minecraft.level);
-		getTooltip(tooltip, fluidStack, tooltipContext, minecraft.player, tooltipFlag);
 	}
 
 	@Override

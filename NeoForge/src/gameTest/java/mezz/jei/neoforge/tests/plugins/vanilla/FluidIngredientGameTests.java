@@ -1,6 +1,5 @@
 package mezz.jei.neoforge.tests.plugins.vanilla;
 
-import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.helpers.IColorHelper;
 import mezz.jei.api.ingredients.IIngredientRenderer;
 import mezz.jei.api.ingredients.ITypedIngredient;
@@ -269,20 +268,6 @@ public final class FluidIngredientGameTests {
 
 		@Override
 		public void render(GuiGraphicsExtractor guiGraphics, FluidStack ingredient) {
-		}
-
-		@Override
-		@Deprecated(since = "30.26.0", forRemoval = true)
-		@SuppressWarnings("removal")
-		public List<Component> getTooltip(FluidStack ingredient, TooltipFlag tooltipFlag) {
-			return List.of();
-		}
-
-		@Override
-		@Deprecated(since = "30.26.0", forRemoval = true)
-		@SuppressWarnings("removal")
-		public void getTooltip(ITooltipBuilder tooltip, FluidStack ingredient, TooltipFlag tooltipFlag) {
-
 		}
 
 		@Override

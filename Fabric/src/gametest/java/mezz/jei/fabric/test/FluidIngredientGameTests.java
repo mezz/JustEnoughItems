@@ -2,7 +2,6 @@ package mezz.jei.fabric.test;
 
 import mezz.jei.api.fabric.constants.FabricTypes;
 import mezz.jei.api.fabric.ingredients.fluids.IJeiFluidIngredient;
-import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.helpers.IColorHelper;
 import mezz.jei.api.ingredients.IIngredientRenderer;
 import mezz.jei.api.ingredients.ITypedIngredient;
@@ -157,20 +156,6 @@ public final class FluidIngredientGameTests {
 
 		@Override
 		public void render(GuiGraphicsExtractor guiGraphics, IJeiFluidIngredient ingredient) {
-		}
-
-		@Override
-		@Deprecated(since = "30.26.0", forRemoval = true)
-		@SuppressWarnings("removal")
-		public List<Component> getTooltip(IJeiFluidIngredient ingredient, TooltipFlag tooltipFlag) {
-			return List.of();
-		}
-
-		@Override
-		@Deprecated(since = "30.26.0", forRemoval = true)
-		@SuppressWarnings("removal")
-		public void getTooltip(ITooltipBuilder tooltip, IJeiFluidIngredient ingredient, TooltipFlag tooltipFlag) {
-
 		}
 
 		@Override

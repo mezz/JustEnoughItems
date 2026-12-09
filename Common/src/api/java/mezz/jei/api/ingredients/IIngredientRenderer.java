@@ -110,19 +110,6 @@ public interface IIngredientRenderer<T> {
 	/**
 	 * Get the tooltip text for this ingredient. JEI searches tooltips based on this.
 	 *
-	 * @param ingredient  The ingredient to get the tooltip for.
-	 * @param tooltipFlag Whether to show advanced information on item tooltips, toggled by F3+H
-	 * @return The tooltip text for the ingredient.
-	 * @deprecated use {@link #getTooltip(Object, Item.TooltipContext, Player, TooltipFlag)}
-	 */
-	@Deprecated(since = "30.26.0", forRemoval = true)
-	default List<Component> getTooltip(T ingredient, TooltipFlag tooltipFlag) {
-		return getTooltip(ingredient, Item.TooltipContext.EMPTY, null, tooltipFlag);
-	}
-
-	/**
-	 * Get the tooltip text for this ingredient. JEI searches tooltips based on this.
-	 *
 	 * @param ingredient     The ingredient to get the tooltip for.
 	 * @param tooltipContext The context for building the tooltip.
 	 * @param player         The current player, if available.
@@ -132,21 +119,6 @@ public interface IIngredientRenderer<T> {
 	 * @since 30.26.0
 	 */
 	List<Component> getTooltip(T ingredient, Item.TooltipContext tooltipContext, @Nullable Player player, TooltipFlag tooltipFlag);
-
-	/**
-	 * Get a rich tooltip for this ingredient. JEI renders the tooltip based on this.
-	 *
-	 * @param tooltip     A tooltip builder for building rich tooltips.
-	 * @param ingredient  The ingredient to get the tooltip for.
-	 * @param tooltipFlag Whether to show advanced information on item tooltips, toggled by F3+H
-	 *
-	 * @since 19.5.4
-	 * @deprecated use {@link #getTooltip(ITooltipBuilder, Object, Item.TooltipContext, Player, TooltipFlag)}
-	 */
-	@Deprecated(since = "30.26.0", forRemoval = true)
-	default void getTooltip(ITooltipBuilder tooltip, T ingredient, TooltipFlag tooltipFlag) {
-		getTooltip(tooltip, ingredient, Item.TooltipContext.EMPTY, null, tooltipFlag);
-	}
 
 	/**
 	 * Get a rich tooltip for this ingredient. JEI renders the tooltip based on this.

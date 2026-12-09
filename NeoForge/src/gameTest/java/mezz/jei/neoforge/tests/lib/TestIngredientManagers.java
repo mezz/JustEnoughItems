@@ -1,7 +1,6 @@
 package mezz.jei.neoforge.tests.lib;
 
 import mezz.jei.api.constants.VanillaTypes;
-import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.helpers.IColorHelper;
 import mezz.jei.api.ingredients.IIngredientHelper;
 import mezz.jei.api.ingredients.IIngredientRenderer;
@@ -122,20 +121,6 @@ public final class TestIngredientManagers {
 	private static class NoOpItemStackRenderer implements IIngredientRenderer<ItemStack> {
 		@Override
 		public void render(GuiGraphicsExtractor guiGraphics, ItemStack ingredient) {
-		}
-
-		@Override
-		@Deprecated(since = "30.26.0", forRemoval = true)
-		@SuppressWarnings("removal")
-		public List<Component> getTooltip(ItemStack ingredient, TooltipFlag tooltipFlag) {
-			return getTooltip(ingredient, Item.TooltipContext.EMPTY, null, tooltipFlag);
-		}
-
-		@Override
-		@Deprecated(since = "30.26.0", forRemoval = true)
-		@SuppressWarnings("removal")
-		public void getTooltip(ITooltipBuilder tooltip, ItemStack ingredient, TooltipFlag tooltipFlag) {
-			getTooltip(tooltip, ingredient, Item.TooltipContext.EMPTY, null, tooltipFlag);
 		}
 
 		@Override

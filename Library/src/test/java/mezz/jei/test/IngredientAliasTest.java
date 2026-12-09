@@ -1,7 +1,6 @@
 package mezz.jei.test;
 
 import com.mojang.serialization.Codec;
-import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.ingredients.IIngredientHelper;
 import mezz.jei.api.ingredients.IIngredientRenderer;
 import mezz.jei.api.ingredients.IIngredientType;
@@ -272,20 +271,6 @@ public class IngredientAliasTest {
 			@Override
 			public void render(GuiGraphicsExtractor guiGraphics, T ingredient) {
 
-			}
-
-			@Override
-			@Deprecated(since = "30.26.0", forRemoval = true)
-			@SuppressWarnings("removal")
-			public List<Component> getTooltip(T ingredient, TooltipFlag tooltipFlag) {
-				return getTooltip(ingredient, Item.TooltipContext.EMPTY, null, tooltipFlag);
-			}
-
-			@Override
-			@Deprecated(since = "30.26.0", forRemoval = true)
-			@SuppressWarnings("removal")
-			public void getTooltip(ITooltipBuilder tooltip, T ingredient, TooltipFlag tooltipFlag) {
-				getTooltip(tooltip, ingredient, Item.TooltipContext.EMPTY, null, tooltipFlag);
 			}
 
 			@Override
