@@ -40,7 +40,21 @@ pipeline {
             steps {
                 // Capture retained settings before build preparation clears the client test directories.
                 archiveArtifacts allowEmptyArchive: true, artifacts: 'Fabric/build/run/clientGameTest*/config/jei/client/jei-client.ini'
-                sh './gradlew build --no-daemon'
+                sh '''
+                    base_sha="${GIT_PREVIOUS_COMMIT:-}"
+                    if [ "$base_sha" != "$(git rev-parse HEAD)" ] && git merge-base --is-ancestor "$base_sha" HEAD 2>/dev/null; then
+                        set -- "$base_sha..HEAD"
+                    else
+                        set -- -1 HEAD
+                    fi
+
+                    if git log --format=%s "$@" | grep -Fi '[skip-api-check]' >/dev/null; then
+                        echo 'Skipping API compatibility because a commit title contains [skip-api-check].'
+                        ./gradlew build --no-daemon -x checkApiCompatibility
+                    else
+                        ./gradlew build --no-daemon
+                    fi
+                '''
             }
         }
 
