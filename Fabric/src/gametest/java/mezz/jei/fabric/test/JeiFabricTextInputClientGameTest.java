@@ -86,7 +86,7 @@ public class JeiFabricTextInputClientGameTest implements FabricClientGameTest {
 
 				try {
 					assertEditorPriority(client, searchField);
-					KeyEvent shift = new KeyEvent(InputConstants.KEY_LSHIFT, 0, 0);
+					KeyEvent shift = new KeyEvent(InputConstants.KEY_LSHIFT, 0, 0, false);
 					try {
 						ImeTextInputTestUtil.invokeKeyPress(client.keyboardHandler, client.getWindow().handle(), shift);
 						if (!searchField.isFocused()) {
@@ -105,7 +105,7 @@ public class JeiFabricTextInputClientGameTest implements FabricClientGameTest {
 					searchField.clearFocus();
 					focusSearchWithHotkey(
 						client.keyboardHandler, client.getWindow().handle(), () -> {
-							ImeTextInputTestUtil.invokeKeyRelease(client.keyboardHandler, client.getWindow().handle(), new KeyEvent(KEY_CODE_F, 'f', 0));
+							ImeTextInputTestUtil.invokeKeyRelease(client.keyboardHandler, client.getWindow().handle(), new KeyEvent(KEY_CODE_F, 'f', 0, false));
 							ImeTextInputTestUtil.typeImeText(client.keyboardHandler, client.getWindow().handle(), searchField);
 							ImeTextInputTestUtil.assertImeInputAfterBackspace(client.keyboardHandler, client.getWindow().handle(), searchField);
 							ImeTextInputTestUtil.typePlainText(client.keyboardHandler, client.getWindow().handle(), searchField);
@@ -209,7 +209,7 @@ public class JeiFabricTextInputClientGameTest implements FabricClientGameTest {
 			editMode.setKey(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_BACKSPACE));
 			searchField.setValue("stone");
 			// Bindings use the physical key; vanilla text editing uses its character code.
-			var backspace = new KeyEvent(InputConstants.KEY_BACKSPACE, '\b', 0);
+			var backspace = new KeyEvent(InputConstants.KEY_BACKSPACE, '\b', 0, false);
 			ImeTextInputTestUtil.invokeKeyPress(client.keyboardHandler, client.getWindow().handle(), backspace);
 			if (!searchField.getValue().equals("ston") || toggles.isEditModeEnabled()) {
 				throw new AssertionError("Focused search editing must take precedence over a conflicting global shortcut.");
@@ -240,7 +240,7 @@ public class JeiFabricTextInputClientGameTest implements FabricClientGameTest {
 
 		Runnable restoreMapping = KeyMappingTestHelper.rebindUnmodified(focusSearch, TEST_FOCUS_SEARCH_KEY);
 		try {
-			KeyEvent event = new KeyEvent(KEY_CODE_F, 'f', 0);
+			KeyEvent event = new KeyEvent(KEY_CODE_F, 'f', 0, false);
 			ImeTextInputTestUtil.invokeKeyPress(keyboardHandler, windowHandle, event);
 
 			// A physical unmodified F also produces a character callback. JEI handles the shortcut's character.

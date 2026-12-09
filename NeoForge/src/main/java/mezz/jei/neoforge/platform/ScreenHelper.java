@@ -5,12 +5,12 @@ import mezz.jei.common.platform.IPlatformScreenHelper;
 import mezz.jei.common.util.ImmutableRect2i;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.components.toasts.Toast;
 import net.minecraft.client.gui.components.toasts.ToastManager;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractRecipeBookScreen;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
-import net.minecraft.client.gui.screens.recipebook.RecipeBookTabButton;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.RecipeBookMenu;
 import net.minecraft.world.inventory.Slot;
@@ -21,8 +21,7 @@ import java.util.Optional;
 public class ScreenHelper implements IPlatformScreenHelper {
 	@Override
 	public Optional<Slot> getHoveredSlot(AbstractContainerScreen<?> containerScreen) {
-		Slot slot = containerScreen.getHoveredSlot();
-		return Optional.ofNullable(slot);
+		return Optional.ofNullable(containerScreen.getRawHoveredSlot());
 	}
 
 	@Override
@@ -47,25 +46,12 @@ public class ScreenHelper implements IPlatformScreenHelper {
 
 	@Override
 	public Identifier getSlotHighlightBackSprite() {
-		return AbstractContainerScreen.SLOT_HIGHLIGHT_BACK_SPRITE;
+		return SlotWidget.SLOT_HIGHLIGHT_BACK_SPRITE;
 	}
 
 	@Override
 	public Identifier getSlotHighlightFrontSprite() {
-		return AbstractContainerScreen.SLOT_HIGHLIGHT_FRONT_SPRITE;
-	}
-
-	@Override
-	public ImmutableRect2i getBookArea(RecipeBookComponent<?> guiRecipeBook) {
-		if (guiRecipeBook.isVisible()) {
-			return new ImmutableRect2i(
-				guiRecipeBook.getXOrigin(),
-				guiRecipeBook.getYOrigin(),
-				RecipeBookComponent.IMAGE_WIDTH,
-				RecipeBookComponent.IMAGE_HEIGHT
-			);
-		}
-		return ImmutableRect2i.EMPTY;
+		return SlotWidget.SLOT_HIGHLIGHT_FRONT_SPRITE;
 	}
 
 	@Override
@@ -86,11 +72,6 @@ public class ScreenHelper implements IPlatformScreenHelper {
 		Window window = minecraft.getWindow();
 		int screenWidth = window.getGuiScaledWidth();
 		return new ImmutableRect2i(screenWidth - width, 0, width, height);
-	}
-
-	@Override
-	public List<RecipeBookTabButton> getTabButtons(RecipeBookComponent<?> recipeBookComponent) {
-		return recipeBookComponent.tabButtons;
 	}
 
 	@Override

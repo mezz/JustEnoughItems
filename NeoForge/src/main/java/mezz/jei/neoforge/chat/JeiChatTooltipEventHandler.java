@@ -79,7 +79,7 @@ public final class JeiChatTooltipEventHandler {
 				event.getY(),
 				event.getTooltipPositioner(),
 				renderData.itemStack().get(DataComponents.TOOLTIP_STYLE),
-				true,
+				1,
 				renderData.itemStack()
 			);
 		} finally {

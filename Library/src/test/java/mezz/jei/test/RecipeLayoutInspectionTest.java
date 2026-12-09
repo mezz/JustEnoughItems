@@ -61,9 +61,9 @@ class RecipeLayoutInspectionTest {
 		layout.setPosition(100, 200);
 		JeiTooltip tooltip = new JeiTooltip();
 		layout.getTooltip(tooltip, 112.5, 215.5);
-		assertEquals("category 12.5,15.5", tooltip.getLines().get(0).left().orElseThrow().getString());
+		assertEquals("category 12.5,15.5", tooltip.getLines().get(0).left().orElseThrow().getString(Integer.MAX_VALUE));
 		assertEquals(image, tooltip.getLines().get(1).right().orElseThrow());
-		assertEquals("widget 2.5,5.5", tooltip.getLines().get(2).left().orElseThrow().getString());
+		assertEquals("widget 2.5,5.5", tooltip.getLines().get(2).left().orElseThrow().getString(Integer.MAX_VALUE));
 
 		tooltip.clear();
 		layout.getTooltip(tooltip, 99.99, 215);

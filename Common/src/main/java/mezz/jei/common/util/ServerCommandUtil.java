@@ -1,12 +1,13 @@
 package mezz.jei.common.util;
 
-import com.mojang.brigadier.tree.CommandNode;
+import com.mojang.brigadier.tree.LiteralCommandNode;
 import mezz.jei.common.config.GiveMode;
 import mezz.jei.common.config.IServerConfig;
 import mezz.jei.common.network.IConnectionToClient;
 import mezz.jei.common.network.ServerPacketContext;
 import mezz.jei.common.network.packets.PacketCheatPermission;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.ServerPlayerSuggestionContext;
 import net.minecraft.commands.arguments.item.ItemInput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -39,15 +40,20 @@ public final class ServerCommandUtil {
 			return true;
 		}
 
-		CommandSourceStack commandSource = sender.createCommandSourceStack();
 		if (serverConfig.isCheatModeEnabledForOp()) {
 			return sender.permissions()
 				.hasPermission(Permissions.COMMANDS_GAMEMASTER);
 		}
 
 		if (serverConfig.isCheatModeEnabledForGive()) {
-			return getGiveCommand(sender)
-				.canUse(commandSource);
+			String command = "give";
+			var nodes = sender.level().getServer().getCommands().suggestionBox()
+				.parse(command, new ServerPlayerSuggestionContext(sender))
+				.parseResults().getContext().getNodes();
+			// Require the literal because the parser can fall back to a root argument if the command is missing.
+			return !nodes.isEmpty() &&
+				nodes.getFirst().getNode() instanceof LiteralCommandNode<?> literal &&
+				literal.getLiteral().equals(command);
 		}
 
 		return false;
@@ -191,14 +197,5 @@ public final class ServerCommandUtil {
 		Component displayName = player.getDisplayName();
 		Component message = Component.translatable("commands.give.success.single", count, stackTextComponent, displayName);
 		commandSource.sendSuccess(() -> message, true);
-	}
-
-	private static CommandNode<CommandSourceStack> getGiveCommand(ServerPlayer sender) {
-		return sender.level()
-			.getServer()
-			.getCommands()
-			.getDispatcher()
-			.getRoot()
-			.getChild("give");
 	}
 }

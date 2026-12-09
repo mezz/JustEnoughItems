@@ -37,9 +37,12 @@ import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -84,7 +87,7 @@ public class IngredientDecoratorClientGameTest implements IModPlugin, FabricClie
 				context.runOnClient(client -> {
 					var screen = new InventoryScreen(Objects.requireNonNull(client.player));
 					client.gui.setScreen(screen);
-					ScreenEvents.afterExtract(screen).register((s, graphics, mouseX, mouseY, delta) -> {
+					ScreenEvents.afterExtract(screen).register((s, graphics) -> {
 						checkRendering(graphics);
 						rendered[0] = true;
 					});
@@ -323,8 +326,8 @@ public class IngredientDecoratorClientGameTest implements IModPlugin, FabricClie
 			}
 
 			@Override
-			public List<Component> getTooltip(ItemStack ingredient, TooltipFlag tooltipFlag) {
-				return itemRenderer.getTooltip(ingredient, tooltipFlag);
+			public List<Component> getTooltip(ItemStack ingredient, Item.TooltipContext tooltipContext, @Nullable Player player, TooltipFlag tooltipFlag) {
+				return itemRenderer.getTooltip(ingredient, tooltipContext, player, tooltipFlag);
 			}
 		};
 		var counted = new ItemStack(Items.STICK, 32);

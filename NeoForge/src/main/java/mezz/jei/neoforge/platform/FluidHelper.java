@@ -23,7 +23,7 @@ import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.client.fluid.FluidTintSource;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.fluids.crafting.display.FluidStackContentsFactory;
 import net.neoforged.neoforge.transfer.fluid.FluidUtil;
 import org.jetbrains.annotations.Nullable;
@@ -88,7 +88,7 @@ public class FluidHelper implements IPlatformFluidHelperInternal<FluidStack> {
 
 	@Override
 	public long bucketVolume() {
-		return FluidType.BUCKET_VOLUME;
+		return FluidInstance.BUCKET_VOLUME;
 	}
 
 	@Override
@@ -135,10 +135,10 @@ public class FluidHelper implements IPlatformFluidHelperInternal<FluidStack> {
 
 	@Override
 	public FluidStack normalize(FluidStack ingredient) {
-		if (ingredient.getAmount() == FluidType.BUCKET_VOLUME) {
+		if (ingredient.getAmount() == FluidInstance.BUCKET_VOLUME) {
 			return ingredient;
 		}
-		return ingredient.copyWithAmount(FluidType.BUCKET_VOLUME);
+		return ingredient.copyWithAmount(FluidInstance.BUCKET_VOLUME);
 	}
 
 	@Override
@@ -150,7 +150,7 @@ public class FluidHelper implements IPlatformFluidHelperInternal<FluidStack> {
 
 	@Override
 	public Codec<FluidStack> getCodec() {
-		return FluidStack.fixedAmountCodec(FluidType.BUCKET_VOLUME);
+		return FluidStack.fixedAmountCodec(FluidInstance.BUCKET_VOLUME);
 	}
 
 	@Override

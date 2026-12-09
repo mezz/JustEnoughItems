@@ -74,7 +74,7 @@ public class FabricKeyModifiersClientGameTest implements FabricClientGameTest {
 			context.runOnClient(client -> {
 				KeyBindsScreen screen = (KeyBindsScreen) client.gui.screen();
 				check(screen.selectedKey == null, "Keyboard callbacks must finish recording a JEI shortcut");
-				check(mapping.matches(new KeyEvent(InputConstants.KEY_P, 'p', InputConstants.MOD_SHIFT)), "Keyboard callbacks must record modified JEI bindings");
+				check(mapping.matches(new KeyEvent(InputConstants.KEY_P, 'p', InputConstants.MOD_SHIFT, false)), "Keyboard callbacks must record modified JEI bindings");
 				screen.selectedKey = mapping;
 			});
 			context.getInput().pressKey(InputConstants.KEY_LSHIFT);
@@ -106,7 +106,7 @@ public class FabricKeyModifiersClientGameTest implements FabricClientGameTest {
 			context.runOnClient(client -> {
 				// Fabric's input helper omits modifier flags from keyboard callbacks.
 				KeyboardHandlerAccessor keyboard = (KeyboardHandlerAccessor) client.keyboardHandler;
-				KeyEvent event = new KeyEvent(key, SDLKeyboard.SDL_GetKeyFromScancode(key, (short) modifiers, false), modifiers);
+				KeyEvent event = new KeyEvent(key, SDLKeyboard.SDL_GetKeyFromScancode(key, (short) modifiers, false), modifiers, false);
 				keyboard.invokeKeyPress(client.getWindow().handle(), InputConstants.PRESS, event);
 				keyboard.invokeKeyPress(client.getWindow().handle(), InputConstants.RELEASE, event);
 			});
@@ -132,19 +132,19 @@ public class FabricKeyModifiersClientGameTest implements FabricClientGameTest {
 			resetMapping(screen, mapping);
 			check(!mapping.isUnbound() && mapping.getModifiers().equals(defaultModifiers), "JEI's default modifier shortcut must be bound without AMECS");
 			screen.selectedKey = mapping;
-			screen.keyPressed(new KeyEvent(InputConstants.KEY_LCONTROL, 0, InputConstants.MOD_CONTROL));
+			screen.keyPressed(new KeyEvent(InputConstants.KEY_LCONTROL, 0, InputConstants.MOD_CONTROL, false));
 			check(screen.selectedKey == mapping, "A modifier press must wait for the rest of a JEI shortcut");
-			screen.keyPressed(new KeyEvent(InputConstants.KEY_P, 'p', InputConstants.MOD_CONTROL | InputConstants.MOD_SHIFT));
+			screen.keyPressed(new KeyEvent(InputConstants.KEY_P, 'p', InputConstants.MOD_CONTROL | InputConstants.MOD_SHIFT, false));
 			check(screen.selectedKey == null, "Recording a modified keyboard shortcut must finish selection");
-			check(mapping.matches(new KeyEvent(InputConstants.KEY_P, 'p', InputConstants.MOD_CONTROL | InputConstants.MOD_SHIFT)), "The recorded combination must match");
-			check(!mapping.matches(new KeyEvent(InputConstants.KEY_P, 'p', InputConstants.MOD_CONTROL)), "A shortcut must require every recorded modifier");
-			check(!mapping.matches(new KeyEvent(InputConstants.KEY_P, 'p', 0)), "The bare key must not activate a modified shortcut");
+			check(mapping.matches(new KeyEvent(InputConstants.KEY_P, 'p', InputConstants.MOD_CONTROL | InputConstants.MOD_SHIFT, false)), "The recorded combination must match");
+			check(!mapping.matches(new KeyEvent(InputConstants.KEY_P, 'p', InputConstants.MOD_CONTROL, false)), "A shortcut must require every recorded modifier");
+			check(!mapping.matches(new KeyEvent(InputConstants.KEY_P, 'p', 0, false)), "The bare key must not activate a modified shortcut");
 			check(mapping.getTranslatedKeyMessage().getString().contains("SHIFT"), "Controls must display the recorded modifiers");
 
 			client.options.save();
 			mapping.setKeyAndModifiers(InputConstants.UNKNOWN, Set.of());
 			client.options.load();
-			check(mapping.matches(new KeyEvent(InputConstants.KEY_P, 'p', InputConstants.MOD_CONTROL | InputConstants.MOD_SHIFT)), "Saving and loading options must preserve the key and its modifiers");
+			check(mapping.matches(new KeyEvent(InputConstants.KEY_P, 'p', InputConstants.MOD_CONTROL | InputConstants.MOD_SHIFT, false)), "Saving and loading options must preserve the key and its modifiers");
 			resetMapping(screen, mapping);
 			client.options.save();
 			var optionsFile = client.gameDirectory.toPath().resolve("options.txt");
@@ -166,18 +166,18 @@ public class FabricKeyModifiersClientGameTest implements FabricClientGameTest {
 			assertVanillaMouseDispatch(client);
 
 			screen.selectedKey = mapping;
-			screen.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE, 0, 0));
+			screen.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE, 0, 0, false));
 			check(mapping.isUnbound() && mapping.getModifiers().isEmpty(), "Escape must unbind the key and its modifiers");
 			assertVanillaMouseDispatch(client);
 			resetMapping(screen, mapping);
 			check(mapping.isDefault() && mapping.getModifiers().equals(defaultModifiers), "The row's Reset button must restore default modifiers");
 
 			screen.selectedKey = mapping;
-			screen.keyPressed(new KeyEvent(InputConstants.KEY_LSHIFT, 0, InputConstants.MOD_SHIFT));
-			screen.keyReleased(new KeyEvent(InputConstants.KEY_LSHIFT, 0, 0));
+			screen.keyPressed(new KeyEvent(InputConstants.KEY_LSHIFT, 0, InputConstants.MOD_SHIFT, false));
+			screen.keyReleased(new KeyEvent(InputConstants.KEY_LSHIFT, 0, 0, false));
 			check(mapping.getBoundKey().getValue() == InputConstants.KEY_LSHIFT && mapping.getModifiers().isEmpty(), "A modifier key must also be usable as a standalone binding");
 			screen.children().stream().filter(e -> e instanceof Button b && b.getMessage().equals(Component.translatable("controls.resetAll")))
-				.map(e -> (Button) e).findFirst().orElseThrow().onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
+				.map(e -> (Button) e).findFirst().orElseThrow().onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0, false));
 			check(mapping.isDefault(), "Reset All must restore JEI's complete default binding");
 			check(client.options.keyJump.isDefault(), "Reset All must still restore vanilla bindings");
 		} finally {
@@ -227,9 +227,9 @@ public class FabricKeyModifiersClientGameTest implements FabricClientGameTest {
 		String originalKey = mapping.saveString();
 		try {
 			screen.selectedKey = mapping;
-			screen.keyPressed(new KeyEvent(InputConstants.KEY_LCONTROL, 0, InputConstants.MOD_CONTROL));
+			screen.keyPressed(new KeyEvent(InputConstants.KEY_LCONTROL, 0, InputConstants.MOD_CONTROL, false));
 			check(screen.selectedKey == null, "Vanilla bindings must still finish selection on a modifier press");
-			check(mapping.matches(new KeyEvent(InputConstants.KEY_LCONTROL, 0, 0)), "Vanilla bindings must continue matching without JEI's modifier rules");
+			check(mapping.matches(new KeyEvent(InputConstants.KEY_LCONTROL, 0, 0, false)), "Vanilla bindings must continue matching without JEI's modifier rules");
 
 			screen.selectedKey = mapping;
 			screen.mouseClicked(new MouseButtonEvent(1, 1, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_RIGHT, InputConstants.MOD_ALT)), false);
@@ -256,7 +256,7 @@ public class FabricKeyModifiersClientGameTest implements FabricClientGameTest {
 		var entry = list.children().stream()
 			.filter(e -> e instanceof KeyBindsList.KeyEntry && new ReflectionUtil().getFieldWithClass(e, KeyMapping.class).anyMatch(k -> k == mapping))
 			.findFirst().orElseThrow();
-		((Button) entry.children().get(buttonIndex)).onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
+		((Button) entry.children().get(buttonIndex)).onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0, false));
 	}
 
 	private static void assertConfigButtonShortcut(ClientGameTestContext context) {

@@ -72,7 +72,7 @@ public final class SpriteRenderingTest {
 				button.setForcePressed(pressed);
 				for (int column = 0; column < COLUMNS; column++) {
 					button.updateBounds(new ImmutableRect2i(8 + column * 24, 8 + row * 24, 20, 20));
-					button.draw(graphics, -1, -1, 0);
+					button.draw(graphics);
 				}
 				row++;
 			}

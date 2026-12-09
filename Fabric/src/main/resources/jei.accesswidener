@@ -4,20 +4,13 @@ accessible class net/minecraft/client/Options$FieldAccess
 
 accessible field net/minecraft/client/gui/components/EditBox canLoseFocus Z
 
-accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen hoveredSlot Lnet/minecraft/world/inventory/Slot;
+accessible method net/minecraft/client/gui/screens/inventory/AbstractContainerScreen getHoveredSlot ()Lnet/minecraft/client/gui/components/inventory/SlotWidget;
 accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen leftPos I
 accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen topPos I
 accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen imageWidth I
 accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen imageHeight I
-accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen SLOT_HIGHLIGHT_BACK_SPRITE Lnet/minecraft/resources/Identifier;
-accessible field net/minecraft/client/gui/screens/inventory/AbstractContainerScreen SLOT_HIGHLIGHT_FRONT_SPRITE Lnet/minecraft/resources/Identifier;
-
-accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookComponent width I
-accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookComponent height I
-accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookComponent xOffset I
-accessible field net/minecraft/client/gui/screens/recipebook/RecipeBookComponent tabButtons Ljava/util/List;
-accessible method net/minecraft/client/gui/screens/recipebook/RecipeBookComponent getXOrigin ()I
-accessible method net/minecraft/client/gui/screens/recipebook/RecipeBookComponent getYOrigin ()I
+accessible field net/minecraft/client/gui/components/inventory/SlotWidget SLOT_HIGHLIGHT_BACK_SPRITE Lnet/minecraft/resources/Identifier;
+accessible field net/minecraft/client/gui/components/inventory/SlotWidget SLOT_HIGHLIGHT_FRONT_SPRITE Lnet/minecraft/resources/Identifier;
 
 accessible field net/minecraft/client/gui/screens/inventory/AbstractRecipeBookScreen recipeBookComponent Lnet/minecraft/client/gui/screens/recipebook/RecipeBookComponent;
 

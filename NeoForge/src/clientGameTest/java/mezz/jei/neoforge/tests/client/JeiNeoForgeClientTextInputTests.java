@@ -120,7 +120,7 @@ public final class JeiNeoForgeClientTextInputTests {
 		try {
 			// Native modifier state cannot be synthesized by this test harness, so temporarily remove Cmd/Ctrl.
 			focusSearch.setKeyModifierAndCode(KeyModifier.NONE, TEST_FOCUS_SEARCH_KEY);
-			KeyEvent event = new KeyEvent(KEY_CODE_F, 'f', 0);
+			KeyEvent event = new KeyEvent(KEY_CODE_F, 'f', 0, false);
 			ImeTextInputTestUtil.invokeKeyPress(keyboardHandler, windowHandle, event);
 			assertions.run();
 		} finally {
@@ -145,17 +145,17 @@ public final class JeiNeoForgeClientTextInputTests {
 				for (int codePoint : new int[]{'f', 0x1F600}) {
 					searchField.setValue(text);
 					searchField.clearFocus();
-					ImeTextInputTestUtil.invokeKeyPress(keyboardHandler, windowHandle, new KeyEvent(key, 'f', 0));
+					ImeTextInputTestUtil.invokeKeyPress(keyboardHandler, windowHandle, new KeyEvent(key, 'f', 0, false));
 					if (!searchField.isFocused()) {
 						throw new AssertionError("Expected the focus-search hotkey to focus JEI's search field.");
 					}
 					// Releasing a different key must not let the shortcut's characters through.
-					ImeTextInputTestUtil.invokeKeyRelease(keyboardHandler, windowHandle, new KeyEvent(InputConstants.KEY_LSHIFT, 0, 0));
+					ImeTextInputTestUtil.invokeKeyRelease(keyboardHandler, windowHandle, new KeyEvent(InputConstants.KEY_LSHIFT, 0, 0, false));
 					ImeTextInputTestUtil.invokeCharacterCallback(keyboardHandler, windowHandle, new CharacterEvent(codePoint));
 					if (!searchField.getValue().equals(text)) {
 						throw new AssertionError("Expected the focus-search hotkey to preserve '" + text + "', got: " + searchField.getValue());
 					}
-					ImeTextInputTestUtil.invokeKeyRelease(keyboardHandler, windowHandle, new KeyEvent(key, 'f', 0));
+					ImeTextInputTestUtil.invokeKeyRelease(keyboardHandler, windowHandle, new KeyEvent(key, 'f', 0, false));
 					ImeTextInputTestUtil.typeImeText(keyboardHandler, windowHandle, searchField);
 					searchField.setValue("");
 					ImeTextInputTestUtil.typePlainText(keyboardHandler, windowHandle, searchField);
@@ -167,11 +167,11 @@ public final class JeiNeoForgeClientTextInputTests {
 			focusSearch.setKeyModifierAndCode(KeyModifier.NONE, InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_F6));
 
 			searchField.clearFocus();
-			ImeTextInputTestUtil.invokeKeyPress(keyboardHandler, windowHandle, new KeyEvent(InputConstants.KEY_F6, 0, 0));
+			ImeTextInputTestUtil.invokeKeyPress(keyboardHandler, windowHandle, new KeyEvent(InputConstants.KEY_F6, 0, 0, false));
 			if (!searchField.isFocused()) {
 				throw new AssertionError("Expected the nonprinting focus-search hotkey to focus JEI's search field.");
 			}
-			ImeTextInputTestUtil.invokeKeyRelease(keyboardHandler, windowHandle, new KeyEvent(InputConstants.KEY_F6, 0, 0));
+			ImeTextInputTestUtil.invokeKeyRelease(keyboardHandler, windowHandle, new KeyEvent(InputConstants.KEY_F6, 0, 0, false));
 			ImeTextInputTestUtil.typeImeText(keyboardHandler, windowHandle, searchField);
 			ImeTextInputTestUtil.assertImeInputAfterBackspace(keyboardHandler, windowHandle, searchField);
 			ImeTextInputTestUtil.typePlainText(keyboardHandler, windowHandle, searchField);
@@ -192,7 +192,7 @@ public final class JeiNeoForgeClientTextInputTests {
 			searchField.clearFocus();
 			searchField.focus();
 			searchField.setValue("dirt");
-			ImeTextInputTestUtil.invokeKeyPress(keyboardHandler, windowHandle, new KeyEvent(InputConstants.KEY_G, 'g', 0));
+			ImeTextInputTestUtil.invokeKeyPress(keyboardHandler, windowHandle, new KeyEvent(InputConstants.KEY_G, 'g', 0, false));
 			if (!searchField.isFocused() || !searchField.getValue().equals("stone")) {
 				throw new AssertionError("Expected the history shortcut to recall 'stone' while keeping search focused.");
 			}

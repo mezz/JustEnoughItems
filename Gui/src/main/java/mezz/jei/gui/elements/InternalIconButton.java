@@ -44,7 +44,7 @@ class InternalIconButton extends Button implements IButtonState {
 		SPRITES.render(
 			guiGraphics,
 			this.active,
-			this.isHoveredOrFocused(),
+			this.isHighlighted(),
 			this.pressed || this.forcePressed,
 			this.getX(),
 			this.getY(),

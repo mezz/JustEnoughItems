@@ -16,7 +16,6 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.PreeditEvent;
 import mezz.jei.gui.config.JeiConfigGuiPlugin;
 import mezz.jei.test.lib.JUnitXmlTestReporter;
-import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.mezzdev.config.gui.ConfigContentPage;
@@ -32,10 +31,12 @@ import java.util.Objects;
 
 /** Verifies JEI's setting references, runtime toggles, and wrench integration. */
 @SuppressWarnings("UnstableApiUsage")
-public class QuickConfigClientGameTest implements FabricClientGameTest {
-	@Override
-	public void runTest(ClientGameTestContext context) {
-		JUnitXmlTestReporter.runAndReport("fabric-client-gametest", getClass().getSimpleName(), () -> {
+final class QuickConfigClientGameTest {
+	private QuickConfigClientGameTest() {
+	}
+
+	static void run(ClientGameTestContext context) {
+		JUnitXmlTestReporter.runAndReport("fabric-client-gametest", QuickConfigClientGameTest.class.getSimpleName(), () -> {
 			try (TestSingleplayerContext ignored = context.worldBuilder().create()) {
 				JeiFabricClientGameTestAssertions.assertJeiStartedWithSyncedRecipes(context);
 				context.runOnClient(client -> {
@@ -47,7 +48,7 @@ public class QuickConfigClientGameTest implements FabricClientGameTest {
 				AtomicBoolean observe = new AtomicBoolean(true);
 				AtomicBoolean clipped = new AtomicBoolean();
 				AtomicBoolean foregroundRendered = new AtomicBoolean();
-				context.runOnClient(client -> JeiScreenEvents.DRAW_FOREGROUND.register((screen, graphics, x, y) -> {
+				context.runOnClient(client -> JeiScreenEvents.DRAW_FOREGROUND.register((screen, graphics) -> {
 					if (observe.get() && controller.isQuickMenuOpen()) {
 						foregroundRendered.set(true);
 						var wrench = wrenchArea();
@@ -76,7 +77,7 @@ public class QuickConfigClientGameTest implements FabricClientGameTest {
 							"lists.ingredientList.hideIngredientsWhenNotSearching",
 							"search.completion.searchCompletionEnabled"
 						)), "The quick menu must show the intended defaults in order");
-						var options = (java.util.Map<?, ?>) field(field(quickMenu(controller), "model"), "values");
+						var options = (java.util.Map<?, ?>) field(field(quickMenu(controller), "model"), "availableRows");
 						check(!options.containsKey("advanced.editModeEnabled"), "Edit mode must not be available in the quick menu");
 						check(List.copyOf(options.keySet()).subList(5, options.size()).equals(List.of(
 							"lists.bookmarks.bookmarkPreviewMode",
@@ -206,7 +207,7 @@ public class QuickConfigClientGameTest implements FabricClientGameTest {
 			String original = search.getValue();
 			var focusSearch = Objects.requireNonNull(KeyMapping.get("key.jei.focusSearch"));
 			Runnable restore = KeyMappingTestHelper.rebindUnmodified(focusSearch, InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_F));
-			var key = new KeyEvent(InputConstants.KEY_F, 'f', 0);
+			var key = new KeyEvent(InputConstants.KEY_F, 'f', 0, false);
 			long window = client.getWindow().handle();
 			try {
 				quickMenu(controller).close();

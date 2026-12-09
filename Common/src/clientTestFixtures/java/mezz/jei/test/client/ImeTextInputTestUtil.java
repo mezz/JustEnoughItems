@@ -33,7 +33,7 @@ public final class ImeTextInputTestUtil {
 		int[] keys = {InputConstants.KEY_F, InputConstants.KEY_L, InputConstants.KEY_I, InputConstants.KEY_N, InputConstants.KEY_T};
 		for (int i = 0; i < keys.length; i++) {
 			char character = text.charAt(i);
-			KeyEvent event = new KeyEvent(keys[i], character, 0);
+			KeyEvent event = new KeyEvent(keys[i], character, 0, false);
 			try {
 				invokeKeyPress(keyboardHandler, windowHandle, event);
 				if (!searchField.isFocused()) {
@@ -152,6 +152,8 @@ public final class ImeTextInputTestUtil {
 		}
 
 		EditBox creativeSearch = getCreativeSearch(screen);
+		// Selecting the creative search tab leaves focus on the current widget in Minecraft 26.4.
+		screen.setFocused(creativeSearch);
 		if (!creativeSearch.isFocused() || !creativeSearch.isVisible()) {
 			throw new AssertionError("Expected the creative inventory search box to start focused and visible.");
 		}
@@ -210,7 +212,7 @@ public final class ImeTextInputTestUtil {
 
 	public static void assertImeInputAfterBackspace(KeyboardHandler keyboardHandler, long windowHandle, GuiTextFieldFilter searchField) {
 		searchField.setValue("苹果");
-		KeyEvent backspace = new KeyEvent(InputConstants.KEY_BACKSPACE, '\b', 0);
+		KeyEvent backspace = new KeyEvent(InputConstants.KEY_BACKSPACE, '\b', 0, false);
 		for (int attempt = 0; attempt < 2; attempt++) {
 			for (int i = 0; i < 2; i++) {
 				invokeKeyPress(keyboardHandler, windowHandle, backspace);

@@ -115,7 +115,7 @@ public class RenderHelper implements IPlatformRenderHelper {
 		ClientTooltipPositioner positioner
 	) {
 		List<ClientTooltipComponent> components = createClientTooltipComponents(elements, font);
-		guiGraphics.tooltip(font, components, x, y, positioner, stack.get(DataComponents.TOOLTIP_STYLE), true);
+		guiGraphics.tooltip(font, components, x, y, positioner, stack.get(DataComponents.TOOLTIP_STYLE), 1);
 	}
 
 	private List<ClientTooltipComponent> createClientTooltipComponents(List<Either<FormattedText, TooltipComponent>> elements, Font font) {

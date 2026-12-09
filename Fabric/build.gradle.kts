@@ -1,6 +1,7 @@
 import mezz.jei.gradle.dependencyInfo
 import mezz.jei.gradle.mezzConfigDependency
 import mezz.jei.gradle.mezzConfigGuiDependency
+import mezz.jei.gradle.mezzConfigGuiRuntimeDependency
 import mezz.jei.gradle.UnpackArchives
 import mezz.jei.gradle.gradleProperty
 import mezz.jei.gradle.isolatedProjectDirectory
@@ -22,7 +23,7 @@ plugins {
 
 val mezzConfigApiDependency = mezzConfigDependency("config-api")
 val mezzConfigGuiApiDependency = mezzConfigGuiDependency("config-gui-api")
-val mezzConfigGuiFabricDependency = mezzConfigGuiDependency("fabric")
+val mezzConfigGuiFabricRuntime = mezzConfigGuiRuntimeDependency("fabric")
 
 // gradle.properties
 val curseHomepageUrl = gradleProperty("curseHomepageUrl")
@@ -40,8 +41,8 @@ val mezzConfigModrinthProjectId = gradleProperty("mezzConfigModrinthProjectId")
 val mezzConfigGuiCurseForgeProjectSlug = gradleProperty("mezzConfigGuiCurseForgeProjectSlug")
 val mezzConfigGuiModrinthProjectId = gradleProperty("mezzConfigGuiModrinthProjectId")
 val luceneVersion = gradleProperty("luceneVersion")
-val amecsDependency = "de.siphalor.amecs.amecs-key-modifiers:amecs-key-modifiers-mc26.3.0:1.0.3"
-val amecsKeyMappingMatchersDependency = "de.siphalor.amecs.amecs-key-mapping-matchers:amecs-key-mapping-matchers-mc26.3.0:1.0.0"
+val amecsDependency = "de.siphalor.amecs.amecs-key-modifiers:amecs-key-modifiers-mc26.4.0:1.0.3"
+val amecsKeyMappingMatchersDependency = "de.siphalor.amecs.amecs-key-mapping-matchers:amecs-key-mapping-matchers-mc26.4.0:1.0.0"
 
 repositories {
     maven("https://maven.siphalor.de/") {
@@ -163,7 +164,7 @@ dependencies {
     compileOnly(mezzConfigApiDependency)
     runtimeOnly(mezzConfigDependency("fabric"))
     compileOnly(mezzConfigGuiApiDependency)
-    add("localRuntime", mezzConfigGuiFabricDependency)
+    mezzConfigGuiFabricRuntime?.let { add("localRuntime", it) }
     minecraft("com.mojang:minecraft:${minecraftVersion}")
     implementation("net.fabricmc:fabric-loader:${fabricLoaderVersion}")
     implementation("net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}")
@@ -221,12 +222,13 @@ dependencies {
     }
     "gametestRuntimeOnly"(amecsKeyMappingMatchersDependency) { isTransitive = false }
     "gametestImplementation"(testFixtures(project(":Common")))
-    "gametestImplementation"(mezzConfigGuiFabricDependency)
+    "gametestCompileOnly"(mezzConfigGuiDependency("fabric"))
+    mezzConfigGuiFabricRuntime?.let { "gametestRuntimeOnly"(it) }
 }
 
 // Run with -PamecsTestJar=/path/to/amecs.jar to test the optional AMECS integration.
 val amecsTestJar = providers.gradleProperty("amecsTestJar")
-// Supply a local 26.3 AMECS build here, or override with -PamecsRuntimeJar=/path/to/amecs.jar.
+// Supply a local AMECS build for the target Minecraft version, or set -PamecsRuntimeJar=/path/to/amecs.jar.
 val amecsRuntimeJar = file(providers.gradleProperty("amecsRuntimeJar")
     .getOrElse("run/amecs/amecs-key-modifiers-${minecraftVersion}.jar"))
 tasks.named<JavaExec>("runClientGameTest") {
@@ -520,14 +522,15 @@ publishing {
             artifactId = baseArchivesName
             from(components["java"])
 
-            val mezzConfigGuiDependencyInfo =
-                dependencyInfo(mezzConfigGuiFabricDependency) + ("optional" to "true")
-            pom.withXml {
-                val dependenciesNode =
-                    (asNode().get("dependencies") as groovy.util.NodeList).first() as groovy.util.Node
-                val dependencyNode = dependenciesNode.appendNode("dependency")
-                mezzConfigGuiDependencyInfo.forEach { (key, value) ->
-                    dependencyNode.appendNode(key, value)
+            mezzConfigGuiFabricRuntime?.let { guiDependency ->
+                val guiDependencyInfo = dependencyInfo(guiDependency) + ("optional" to "true")
+                pom.withXml {
+                    val dependenciesNode =
+                        (asNode().get("dependencies") as groovy.util.NodeList).first() as groovy.util.Node
+                    val dependencyNode = dependenciesNode.appendNode("dependency")
+                    guiDependencyInfo.forEach { (key, value) ->
+                        dependencyNode.appendNode(key, value)
+                    }
                 }
             }
         }

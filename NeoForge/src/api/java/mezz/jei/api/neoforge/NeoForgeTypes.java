@@ -5,7 +5,7 @@ import mezz.jei.api.ingredients.IIngredientTypeWithSubtypes;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.neoforged.neoforge.fluids.FluidInstance;
 
 import java.util.Optional;
 
@@ -31,7 +31,7 @@ public final class NeoForgeTypes {
 
 		@Override
 		public Optional<FluidStack> getRepresentativeIngredient() {
-			return Optional.of(new FluidStack(Fluids.WATER, FluidType.BUCKET_VOLUME));
+			return Optional.of(new FluidStack(Fluids.WATER, FluidInstance.BUCKET_VOLUME));
 		}
 
 		@Override
@@ -46,7 +46,7 @@ public final class NeoForgeTypes {
 
 		@Override
 		public FluidStack getDefaultIngredient(Fluid base) {
-			return new FluidStack(base, FluidType.BUCKET_VOLUME);
+			return new FluidStack(base, FluidInstance.BUCKET_VOLUME);
 		}
 	};
 

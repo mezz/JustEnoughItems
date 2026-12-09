@@ -46,7 +46,7 @@ public final class MezzConfigGuiIntegration {
 				if (line instanceof Component component) {
 					return component;
 				}
-				return Component.literal(line.getString());
+				return Component.literal(line.getString(Integer.MAX_VALUE));
 			})
 			.toList();
 		if (lines.isEmpty()) {

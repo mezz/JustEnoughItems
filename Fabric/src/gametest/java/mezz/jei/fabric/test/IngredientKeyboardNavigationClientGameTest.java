@@ -272,11 +272,11 @@ public class IngredientKeyboardNavigationClientGameTest implements FabricClientG
 
 		@Override
 		public void tooltip(Font font, List<ClientTooltipComponent> lines, int x, int y, ClientTooltipPositioner positioner,
-			@Nullable Identifier style, boolean showTooltip) {
+			@Nullable Identifier style, int linesBeforeExtraSpace) {
 			int width = lines.stream().mapToInt(line -> line.getWidth(font)).max().orElse(0);
 			int height = lines.stream().mapToInt(line -> line.getHeight(font)).sum();
-			if (lines.size() > 1) {
-				height += 2;
+			if (linesBeforeExtraSpace <= 0 || linesBeforeExtraSpace >= lines.size()) {
+				height -= 2;
 			}
 			var window = Minecraft.getInstance().getWindow();
 			var position = positioner.positionTooltip(window.getGuiScaledWidth(), window.getGuiScaledHeight(), x, y, width, height);

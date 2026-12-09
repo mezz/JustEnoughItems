@@ -18,7 +18,13 @@ fun Project.mezzConfigDependency(artifact: String): String =
 	"${gradleProperty("configModGroup")}:${gradleProperty("configModId")}-${gradleProperty("minecraftVersion")}-$artifact:${gradleProperty("mezzConfigVersion")}"
 
 fun Project.mezzConfigGuiDependency(artifact: String): String =
-	"${gradleProperty("configModGroup")}:${gradleProperty("configGuiModId")}-${gradleProperty("minecraftVersion")}-$artifact:${gradleProperty("mezzConfigGuiVersion")}"
+	"${gradleProperty("configModGroup")}:${gradleProperty("configGuiModId")}-${mezzConfigGuiMinecraftVersion()}-$artifact:${gradleProperty("mezzConfigGuiVersion")}"
+
+fun Project.mezzConfigGuiRuntimeDependency(artifact: String): String? =
+	if (mezzConfigGuiMinecraftVersion() == gradleProperty("minecraftVersion")) mezzConfigGuiDependency(artifact) else null
+
+private fun Project.mezzConfigGuiMinecraftVersion(): String =
+	gradleProperty("mezzConfigGuiVersion").removePrefix("mc").substringBeforeLast('-')
 
 fun dependencyInfo(notation: String): Map<String, String> {
 	val (groupId, artifactId, version) = notation.split(":")

@@ -53,7 +53,7 @@ public class RecipeCategoryTab extends RecipeGuiTab {
 			return Optional.of(InputAction.run(() -> {
 					logic.setRecipeCategory(category);
 					SoundManager soundHandler = Minecraft.getInstance().getSoundManager();
-					soundHandler.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+					soundHandler.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
 				})
 				.within(this::isMouseOver));
 		}

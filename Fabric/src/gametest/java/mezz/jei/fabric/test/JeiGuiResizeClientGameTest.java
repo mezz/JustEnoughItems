@@ -198,7 +198,7 @@ public class JeiGuiResizeClientGameTest implements FabricClientGameTest {
 				var bookmarkPages = grid(true).getPageDelegate();
 				check(bookmarkPages.getPageCount() > 1, "Expected several bookmark pages for shortcut navigation");
 				int bookmarkPage = bookmarkPages.getPageNumber();
-				check(!ScreenKeyboardEvents.allowKeyPress(screen).invoker().allowKeyPress(screen, new KeyEvent(InputConstants.KEY_P, 0, 0)),
+				check(!ScreenKeyboardEvents.allowKeyPress(screen).invoker().allowKeyPress(screen, new KeyEvent(InputConstants.KEY_P, 0, 0, false)),
 					"The keyboard page shortcut must work while the pointer is over bookmarks");
 				check(bookmarkPages.getPageNumber() == (bookmarkPage + 1) % bookmarkPages.getPageCount(), "The hovered list's keyboard shortcut must advance immediately");
 				check(pages.getPageNumber() == nextPage, "Only the hovered list must advance when both lists use the same shortcut");
@@ -359,7 +359,7 @@ public class JeiGuiResizeClientGameTest implements FabricClientGameTest {
 		assertGridSize(context, bookmarks, 7);
 		context.runOnClient(client -> {
 			var screen = Objects.requireNonNull(client.gui.screen());
-			ScreenKeyboardEvents.allowKeyPress(screen).invoker().allowKeyPress(screen, new KeyEvent(InputConstants.KEY_LSHIFT, 0, 0));
+			ScreenKeyboardEvents.allowKeyPress(screen).invoker().allowKeyPress(screen, new KeyEvent(InputConstants.KEY_LSHIFT, 0, 0, false));
 		});
 		move(context, x - 2 * deltaX, y + 36);
 		context.waitTicks(2);

@@ -73,7 +73,7 @@ final class AmecsKeyModifiersClientGameTestHelper {
 			try {
 				context.runOnClient(client -> {
 					check(Internal.getKeyMappings().getToggleOverlay().isActiveAndMatches(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_P)), "JEI must match the combination restored by AMECS");
-					check(client.options.keyJump.matches(new KeyEvent(InputConstants.KEY_V, 'v', InputConstants.MOD_SHIFT)), "Editing JEI bindings must preserve ordinary AMECS bindings");
+					check(client.options.keyJump.matches(new KeyEvent(InputConstants.KEY_V, 'v', InputConstants.MOD_SHIFT, false)), "Editing JEI bindings must preserve ordinary AMECS bindings");
 					// A Controls replacement or another mod can edit modifiers through the AMECS API.
 					AmecsKeyModifiersApi.getBoundModifiers(mapping).setAlt(true);
 					check(!Internal.getKeyMappings().getToggleOverlay().isActiveAndMatches(InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_P)), "JEI must observe modifier changes made through the AMECS API");
@@ -106,13 +106,13 @@ final class AmecsKeyModifiersClientGameTestHelper {
 			context.runOnClient(client -> {
 				var screen = (KeyBindsScreen) client.gui.screen();
 				FabricKeyModifiersClientGameTest.editMapping(screen, mapping);
-				screen.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE, 0, 0));
+				screen.keyPressed(new KeyEvent(InputConstants.KEY_ESCAPE, 0, 0, false));
 				check(mapping.isUnbound() && AmecsKeyModifiersApi.getBoundModifiers(mapping).isUnset(), "Unbinding through AMECS must clear JEI modifiers");
 				FabricKeyModifiersClientGameTest.resetMapping(screen, mapping);
 				check(mapping.isDefault() && AmecsKeyModifiersApi.getBoundModifiers(mapping).equals(AmecsKeyModifiersApi.getDefaultModifiers(mapping)), "AMECS Controls reset must restore JEI's complete default binding");
 				AmecsKeyModifiersApi.getBoundModifiers(mapping).setAlt(true);
 				screen.children().stream().filter(e -> e instanceof Button b && b.getMessage().equals(Component.translatable("controls.resetAll")))
-					.map(e -> (Button) e).findFirst().orElseThrow().onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
+					.map(e -> (Button) e).findFirst().orElseThrow().onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0, false));
 				check(mapping.isDefault(), "Reset All must restore JEI's native AMECS modifiers");
 			});
 		} finally {

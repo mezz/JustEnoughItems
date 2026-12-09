@@ -12,10 +12,12 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.mezzdev.config.api.Configs;
 import net.mezzdev.config.api.schema.ConfigSchemaType;
 import net.mezzdev.config.api.value.IConfigValue;
+import net.mezzdev.config.gui.ConfigGui;
 import net.mezzdev.config.gui.ConfigScreen;
 import net.mezzdev.config.gui.ConfigValueCategoryPath;
 import net.mezzdev.config.gui.api.IConfigScreenValue;
 import net.mezzdev.config.gui.entries.ConfigEntryWidget;
+import net.mezzdev.config.gui.fabric.ConfigGuiFabricPluginFinder;
 import net.mezzdev.config.gui.model.ConfigScreenModel;
 import net.mezzdev.config.gui.util.ImmutableRect2i;
 import net.minecraft.client.gui.components.EditBox;
@@ -169,7 +171,24 @@ final class ConfigScreenClientTest {
 		}
 	}
 
-	static void captureOrganizedCategories(ClientGameTestContext context, String screenshotName) {
+	static void assertConfigScreenRenders(ClientGameTestContext context, String screenshotName) {
+		Screen parent = context.computeOnClient(client -> client.gui.screen());
+		try {
+			context.setScreen(() -> {
+				var factories = ConfigGui.createScreenFactories(ConfigGuiFabricPluginFinder.getPlugins());
+				var factory = Objects.requireNonNull(factories.get(ModIds.JEI_ID), "Expected JEI's config screen to be available.");
+				return factory.create(parent);
+			});
+			context.runOnClient(client -> assertCategoryLayout(Objects.requireNonNull(client.gui.screen())));
+			context.takeScreenshot(screenshotName);
+			assertAlignmentSearchRenders(context, screenshotName);
+			captureOrganizedCategories(context, screenshotName);
+		} finally {
+			context.setScreen(() -> parent);
+		}
+	}
+
+	private static void captureOrganizedCategories(ClientGameTestContext context, String screenshotName) {
 		for (String categoryName : List.of("recipes", "input", "cheating", "ingredientList", "search", "search.completion", "search.matching", "lookups", "advanced")) {
 			context.runOnClient(client -> {
 				Screen screen = Objects.requireNonNull(client.gui.screen());
@@ -189,7 +208,7 @@ final class ConfigScreenClientTest {
 		}
 	}
 
-	static void assertAlignmentSearchRenders(ClientGameTestContext context, String screenshotName) {
+	private static void assertAlignmentSearchRenders(ClientGameTestContext context, String screenshotName) {
 		EditBox search = context.computeOnClient(client -> Objects.requireNonNull(client.gui.screen()).children().stream()
 			.filter(EditBox.class::isInstance)
 			.map(EditBox.class::cast)

@@ -41,7 +41,7 @@ public final class IconButton {
 	}
 
 	public ButtonSnapshot getSnapshot(boolean parentVisible) {
-		return new ButtonSnapshot(area.toScreenRectangle(), parentVisible && button.visible && !area.isEmpty(), button.active);
+		return new ButtonSnapshot(area.toScreenRectangle(), parentVisible && button.isVisible() && !area.isEmpty(), button.active);
 	}
 
 	public ImmutableRect2i getArea() {

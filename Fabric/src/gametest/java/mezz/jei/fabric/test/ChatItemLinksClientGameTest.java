@@ -18,9 +18,10 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.navigation.ScreenPosition;
 import net.minecraft.client.gui.screens.ChatScreen;
-import net.minecraft.commands.Commands;
+import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -29,11 +30,11 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.scores.ScoreHolder;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /** Exercises chat click events and JEI shortcuts through Minecraft's input callbacks (#4599). */
 @SuppressWarnings("UnstableApiUsage")
@@ -72,24 +73,32 @@ public class ChatItemLinksClientGameTest implements FabricClientGameTest {
 	}
 
 	private static void assertServerCommand(ClientGameTestContext context, TestServerContext server) {
-		AtomicInteger commandsReceived = new AtomicInteger();
-		server.runOnServer(minecraft -> {
-			minecraft.getCommands().getDispatcher().register(Commands.literal("jei4599")
-				.executes(source -> commandsReceived.incrementAndGet()));
-			minecraft.getCommands().sendCommands(minecraft.getPlayerList().getPlayers().getFirst());
-		});
-		context.waitTicks(5);
-		Style style = itemStyle(Items.MACE).withClickEvent(new ClickEvent.RunCommand("/jei4599"));
+		server.runOnServer(minecraft -> minecraft.getCommands().performPrefixedCommand(
+			minecraft.createCommandSourceStack(), "scoreboard objectives add jei4599 dummy"
+		));
+		Style style = itemStyle(Items.MACE).withClickEvent(new ClickEvent.RunCommand("/scoreboard players add jei4599 jei4599 1"));
 		// Send the component over the server connection, as a server plugin would.
 		server.runOnServer(minecraft -> minecraft.getPlayerList().broadcastSystemMessage(Component.literal("Server item link").setStyle(style), false));
 		context.waitTicks(5);
 		context.runOnClient(client -> client.gui.setScreen(new ChatScreen("", false)));
 		move(context, findPoint(context, style));
-		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
-		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
+		click(context);
+		context.waitForScreen(ConfirmScreen.class);
+		ScreenPosition runButton = context.computeOnClient(client -> Objects.requireNonNull(client.gui.screen()).children().stream()
+			.filter(Button.class::isInstance)
+			.map(Button.class::cast)
+			.filter(button -> button.getMessage().equals(Component.translatable("multiplayer.confirm_command.run_command")))
+			.map(button -> new ScreenPosition(button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2))
+			.findFirst().orElseThrow(() -> new AssertionError("Expected the server command confirmation button")));
+		move(context, runButton);
+		click(context);
 		context.waitTicks(5);
-		server.runOnServer(minecraft -> check(commandsReceived.get() == 1,
-			"A show_item hover must not prevent the server's run_command click event"));
+		server.runOnServer(minecraft -> {
+			var scoreboard = minecraft.getScoreboard();
+			var objective = Objects.requireNonNull(scoreboard.getObjective("jei4599"));
+			var score = scoreboard.getPlayerScoreInfo(ScoreHolder.forNameOnly("jei4599"), objective);
+			check(score != null && score.value() == 1, "A show_item hover must not prevent the server's run_command click event");
+		});
 	}
 
 	private static void assertSuggestCommand(ClientGameTestContext context) {

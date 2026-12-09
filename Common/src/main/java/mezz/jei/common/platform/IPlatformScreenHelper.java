@@ -5,12 +5,10 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractRecipeBookScreen;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
-import net.minecraft.client.gui.screens.recipebook.RecipeBookTabButton;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.RecipeBookMenu;
 import net.minecraft.world.inventory.Slot;
 
-import java.util.List;
 import java.util.Optional;
 
 public interface IPlatformScreenHelper {
@@ -30,11 +28,7 @@ public interface IPlatformScreenHelper {
 
 	ImmutableRect2i getToastsArea();
 
-	List<RecipeBookTabButton> getTabButtons(RecipeBookComponent<?> recipeBookComponent);
-
 	<T extends RecipeBookMenu> RecipeBookComponent<?> getRecipeBookComponent(AbstractRecipeBookScreen<T> screen);
-
-	ImmutableRect2i getBookArea(RecipeBookComponent<?> guiRecipeBook);
 
 	boolean canLoseFocus(EditBox editBox);
 }

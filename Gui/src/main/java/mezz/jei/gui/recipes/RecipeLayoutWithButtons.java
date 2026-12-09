@@ -80,6 +80,8 @@ public final class RecipeLayoutWithButtons<R> implements IRecipeLayoutWithButton
 	public void draw(GuiGraphicsExtractor guiGraphics) {
 		recipeLayout.drawRecipe(guiGraphics);
 
+		int mouseX = guiGraphics.mouseX();
+		int mouseY = guiGraphics.mouseY();
 		if (isMouseOverNonSlotLayout(mouseX, mouseY)) {
 			drawRecipeTransferError(guiGraphics, mouseX, mouseY);
 		}

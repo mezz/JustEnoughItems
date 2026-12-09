@@ -1,6 +1,7 @@
 import mezz.jei.gradle.dependencyInfo
 import mezz.jei.gradle.mezzConfigDependency
 import mezz.jei.gradle.mezzConfigGuiDependency
+import mezz.jei.gradle.mezzConfigGuiRuntimeDependency
 import mezz.jei.gradle.gradleProperty
 import mezz.jei.gradle.isolatedProjectDirectory
 import mezz.jei.gradle.optionalGradleProperty
@@ -33,7 +34,7 @@ val mezzConfigGuiRuntime = configurations.create("mezzConfigGuiRuntime") {
 
 val mezzConfigApiDependency = mezzConfigDependency("config-api")
 val mezzConfigGuiApiDependency = mezzConfigGuiDependency("config-gui-api")
-val mezzConfigGuiNeoForgeDependency = mezzConfigGuiDependency("neoforge")
+val mezzConfigGuiNeoForgeRuntime = mezzConfigGuiRuntimeDependency("neoforge")
 
 // gradle.properties
 val curseHomepageUrl = gradleProperty("curseHomepageUrl")
@@ -192,7 +193,7 @@ dependencies {
 	compileOnly(mezzConfigApiDependency)
 	runtimeOnly(mezzConfigDependency("neoforge"))
 	compileOnly(mezzConfigGuiApiDependency)
-	add(mezzConfigGuiRuntime.name, mezzConfigGuiNeoForgeDependency)
+	mezzConfigGuiNeoForgeRuntime?.let { add(mezzConfigGuiRuntime.name, it) }
 	"gameTestRuntimeOnly"(mezzConfigDependency("neoforge"))
 	"clientGameTestRuntimeOnly"(mezzConfigDependency("neoforge"))
 	testImplementation(mezzConfigApiDependency)
@@ -531,14 +532,15 @@ publishing {
 			artifactId = baseArchivesName
 			from(components["java"])
 
-			val mezzConfigGuiDependencyInfo =
-				dependencyInfo(mezzConfigGuiNeoForgeDependency) + ("optional" to "true")
-			pom.withXml {
-				val dependenciesNode =
-					(asNode().get("dependencies") as groovy.util.NodeList).first() as groovy.util.Node
-				val dependencyNode = dependenciesNode.appendNode("dependency")
-				mezzConfigGuiDependencyInfo.forEach { (key, value) ->
-					dependencyNode.appendNode(key, value)
+			mezzConfigGuiNeoForgeRuntime?.let { guiDependency ->
+				val guiDependencyInfo = dependencyInfo(guiDependency) + ("optional" to "true")
+				pom.withXml {
+					val dependenciesNode =
+						(asNode().get("dependencies") as groovy.util.NodeList).first() as groovy.util.Node
+					val dependencyNode = dependenciesNode.appendNode("dependency")
+					guiDependencyInfo.forEach { (key, value) ->
+						dependencyNode.appendNode(key, value)
+					}
 				}
 			}
 		}

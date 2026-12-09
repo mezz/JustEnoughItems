@@ -16,6 +16,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -65,7 +66,9 @@ public class JeiFabricCreativeInventoryClientGameTest implements FabricClientGam
 				true
 			);
 			int trackedCreativeSlotCount = screen.getMenu().slots.size();
-			int moddedSlotCount = trackedCreativeSlotCount - originalInventorySlotCount;
+			// The creative inventory hides the crafting slots and adds a destroy slot.
+			int visiblePlayerSlotCount = originalInventorySlotCount - InventoryMenu.ARMOR_SLOT_START;
+			int moddedSlotCount = trackedCreativeSlotCount - visiblePlayerSlotCount;
 			if (moddedSlotCount <= 0) {
 				throw new AssertionError("Expected the creative menu to start with more tracked slots than the player inventory");
 			}
@@ -197,7 +200,7 @@ public class JeiFabricCreativeInventoryClientGameTest implements FabricClientGam
 			Method addSlot = AbstractContainerMenu.class.getDeclaredMethod("addSlot", Slot.class);
 			addSlot.setAccessible(true);
 			for (int i = 0; i < slotCount; i++) {
-				addSlot.invoke(player.inventoryMenu, new Slot(moddedInventory, i, 0, 0));
+				addSlot.invoke(player.inventoryMenu, new Slot(moddedInventory, i, 0, 0, Slot.Section.CONTAINER));
 			}
 		} catch (ReflectiveOperationException e) {
 			throw new AssertionError("Failed to simulate modded player inventory slots", e);

@@ -1,8 +1,10 @@
 package mezz.jei.neoforge.tests.commands;
 
+import mezz.jei.common.config.IServerConfig;
 import mezz.jei.common.util.ServerCommandUtil;
 import mezz.jei.neoforge.tests.lib.JeiGameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -15,9 +17,43 @@ import net.neoforged.testframework.annotation.TestHolder;
 import net.neoforged.testframework.gametest.EmptyTemplate;
 import net.neoforged.testframework.gametest.GameTest;
 
+import java.util.Optional;
+
 @ForEachTest(groups = "commands")
 public final class ServerCommandUtilGameTests {
 	private ServerCommandUtilGameTests() {
+	}
+
+	@GameTest
+	@EmptyTemplate
+	@TestHolder(description = "Give-only cheat mode follows the server's permission for the give command.")
+	public static void giveOnlyCheatModeChecksGivePermission(JeiGameTestHelper helper) {
+		IServerConfig config = new IServerConfig() {
+			@Override
+			public boolean isCheatModeEnabledForOp() {
+				return false;
+			}
+
+			@Override
+			public boolean isCheatModeEnabledForCreative() {
+				return false;
+			}
+
+			@Override
+			public boolean isCheatModeEnabledForGive() {
+				return true;
+			}
+		};
+		ServerPlayer player = helper.getPlayer();
+		var players = player.level().getServer().getPlayerList();
+		helper.assertTrue(!ServerCommandUtil.hasPermissionForCheatMode(player, config), "Cheat mode must deny a player without give permission");
+		try {
+			players.op(player.nameAndId(), Optional.of(LevelBasedPermissionSet.GAMEMASTER), Optional.empty());
+			helper.assertTrue(ServerCommandUtil.hasPermissionForCheatMode(player, config), "Cheat mode must allow a player with give permission");
+		} finally {
+			players.deop(player.nameAndId());
+		}
+		helper.succeed();
 	}
 
 	@GameTest
@@ -162,7 +198,7 @@ public final class ServerCommandUtilGameTests {
 			super(null, 0);
 			SimpleContainer moddedInventory = new SimpleContainer(slotCount);
 			for (int i = 0; i < slotCount; i++) {
-				addSlot(new Slot(moddedInventory, i, 0, 0));
+				addSlot(new Slot(moddedInventory, i, 0, 0, Slot.Section.CONTAINER));
 			}
 		}
 

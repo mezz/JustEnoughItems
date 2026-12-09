@@ -14,7 +14,7 @@ import mezz.jei.gui.config.IngredientTypeSortingConfig;
 import mezz.jei.gui.recipes.RecipeCategoryIconUtil;
 import net.mezzdev.config.gui.api.IConfigValueIcon;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.TextureResources;
+import net.minecraft.client.renderer.texture.Base64TextureProvider2d;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Items;
@@ -23,6 +23,7 @@ import org.apache.logging.log4j.Logger;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -208,11 +209,11 @@ public final class SortingOrderConfigValues {
 		int width = image.getWidth();
 		int height = image.getHeight();
 		try (image) {
-			TextureResources texture = TextureResources.from2dImage(() -> "JEI mod icon: " + modId, image);
+			Base64TextureProvider2d textureProvider = new Base64TextureProvider2d(Base64.getEncoder().encodeToString(iconBytes));
 			Identifier textureLocation = Identifier.fromNamespaceAndPath("jei", "mod_icon/" + modId);
 			Minecraft.getInstance()
 				.getTextureManager()
-				.register(textureLocation, texture);
+				.registerProvider(textureLocation, textureProvider);
 			return Optional.of(new TextureConfigValueIcon(textureLocation, width, height));
 		} catch (RuntimeException e) {
 			LOGGER.warn("Failed to register mod icon for {}", modId, e);

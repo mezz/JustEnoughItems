@@ -86,7 +86,7 @@ public class RenderHelper implements IPlatformRenderHelper {
 			guiGraphics.guiHeight(),
 			font
 		);
-		guiGraphics.tooltip(font, components, x, y, positioner, stack.get(DataComponents.TOOLTIP_STYLE), true, stack);
+		guiGraphics.tooltip(font, components, x, y, positioner, stack.get(DataComponents.TOOLTIP_STYLE), 1, stack);
 	}
 
 	@Override

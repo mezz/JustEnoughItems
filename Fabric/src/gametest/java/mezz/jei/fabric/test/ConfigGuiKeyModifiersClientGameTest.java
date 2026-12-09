@@ -3,7 +3,6 @@ package mezz.jei.fabric.test;
 import com.mojang.blaze3d.platform.InputConstants;
 import mezz.jei.api.constants.ModIds;
 import mezz.jei.common.platform.Services;
-import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.loader.api.FabricLoader;
 import mezz.jei.test.client.ReflectionUtil;
@@ -45,10 +44,12 @@ import static net.mezzdev.config.gui.api.keybindings.KeyMappingModifier.SHIFT;
 
 /** Exercises the config GUI editor against live JEI, vanilla, and optional AMECS mappings. */
 @SuppressWarnings({"UnstableApiUsage", "DataFlowIssue"})
-public class ConfigGuiKeyModifiersClientGameTest implements FabricClientGameTest {
-	@Override
-	public void runTest(ClientGameTestContext context) {
-		JUnitXmlTestReporter.runAndReport("fabric-client-gametest", getClass().getSimpleName(), () -> {
+final class ConfigGuiKeyModifiersClientGameTest {
+	private ConfigGuiKeyModifiersClientGameTest() {
+	}
+
+	static void run(ClientGameTestContext context) {
+		JUnitXmlTestReporter.runAndReport("fabric-client-gametest", ConfigGuiKeyModifiersClientGameTest.class.getSimpleName(), () -> {
 			context.runOnClient(client -> {
 				ConfigGui.createScreenFactories(ConfigGuiFabricPluginFinder.getPlugins());
 				checkMapping(client, Objects.requireNonNull(KeyMapping.get("key.jei.toggleOverlay")), true);

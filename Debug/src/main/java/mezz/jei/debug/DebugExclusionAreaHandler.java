@@ -138,11 +138,10 @@ public class DebugExclusionAreaHandler implements IGlobalGuiHandler {
 	private void pollMouse() {
 		Minecraft minecraft = Minecraft.getInstance();
 
-		// MouseHandler only tracks held buttons while no screen or overlay is open.
 		boolean leftButtonDown = (SDLMouse.SDL_GetMouseState(null, null) & SDLMouse.SDL_BUTTON_LMASK) != 0;
 
-		double mouseX = getScaledMouseX(minecraft);
-		double mouseY = getScaledMouseY(minecraft);
+		double mouseX = minecraft.mouseHandler.getScaledXPos(minecraft.getWindow());
+		double mouseY = minecraft.mouseHandler.getScaledYPos(minecraft.getWindow());
 
 		if (!wasLeftButtonDown && leftButtonDown) {
 			if (isOnResizeHandle(mouseX, mouseY)) {
@@ -187,15 +186,5 @@ public class DebugExclusionAreaHandler implements IGlobalGuiHandler {
 	private boolean isOnResizeHandle(double mouseX, double mouseY) {
 		return mouseX >= x + width - HANDLE_SIZE && mouseX < x + width &&
 			mouseY >= y + height - HANDLE_SIZE && mouseY < y + height;
-	}
-
-	private static double getScaledMouseX(Minecraft minecraft) {
-		double scale = (double) minecraft.getWindow().getGuiScaledWidth() / (double) minecraft.getWindow().getScreenWidth();
-		return minecraft.mouseHandler.xpos() * scale;
-	}
-
-	private static double getScaledMouseY(Minecraft minecraft) {
-		double scale = (double) minecraft.getWindow().getGuiScaledHeight() / (double) minecraft.getWindow().getScreenHeight();
-		return minecraft.mouseHandler.ypos() * scale;
 	}
 }

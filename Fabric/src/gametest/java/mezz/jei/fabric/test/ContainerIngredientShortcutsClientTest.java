@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.common.Internal;
+import mezz.jei.common.input.MouseUtil;
 import mezz.jei.gui.recipes.IRecipeGuiLogic;
 import mezz.jei.gui.recipes.RecipesGui;
 import mezz.jei.gui.recipes.lookups.ILookupState;
@@ -13,7 +14,9 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.navigation.ScreenPosition;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.LocalPlayer;
@@ -21,6 +24,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Objects;
@@ -120,7 +124,7 @@ public class ContainerIngredientShortcutsClientTest implements FabricClientGameT
 	}
 
 	private static final class VirtualSlotScreen extends InventoryScreen {
-		private final Slot virtualSlot;
+		private final SlotWidget virtualSlot;
 
 		private VirtualSlotScreen(LocalPlayer player, boolean offscreen) {
 			super(player);
@@ -131,7 +135,9 @@ public class ContainerIngredientShortcutsClientTest implements FabricClientGameT
 				slotX = Integer.MIN_VALUE;
 				slotY = Integer.MIN_VALUE;
 			}
-			virtualSlot = new Slot(new SimpleContainer(new ItemStack(Items.OAK_PLANKS)), 0, slotX, slotY);
+			Slot slot = new Slot(new SimpleContainer(new ItemStack(Items.OAK_PLANKS)), 0, slotX, slotY, Slot.Section.CONTAINER);
+			Minecraft minecraft = Minecraft.getInstance();
+			virtualSlot = new SlotWidget(slot, minecraft, imageWidth, 0, 0, SlotWidget.defaultTooltip(minecraft));
 		}
 
 		private ScreenPosition slotPoint() {
@@ -141,10 +147,15 @@ public class ContainerIngredientShortcutsClientTest implements FabricClientGameT
 		@Override
 		public void extractRenderState(GuiGraphicsExtractor graphics) {
 			super.extractRenderState(graphics);
-			graphics.item(virtualSlot.getItem(), leftPos + 8, topPos + 18);
-			if (isHovering(8, 18, 16, 16, graphics.mouseX(), graphics.mouseY())) {
-				hoveredSlot = virtualSlot;
+			graphics.item(virtualSlot.slot().getItem(), leftPos + 8, topPos + 18);
+		}
+
+		@Override
+		public @Nullable SlotWidget getHoveredSlot() {
+			if (isHovering(8, 18, 16, 16, MouseUtil.getX(), MouseUtil.getY())) {
+				return virtualSlot;
 			}
+			return super.getHoveredSlot();
 		}
 	}
 }

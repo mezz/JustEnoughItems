@@ -185,7 +185,8 @@ public final class RecipeTransferGameTests {
 			countSensitiveItemHandler::set,
 			0,
 			craftingSlots.get(CRAFTING_GRID_TOP_LEFT).x,
-			craftingSlots.get(CRAFTING_GRID_TOP_LEFT).y
+			craftingSlots.get(CRAFTING_GRID_TOP_LEFT).y,
+			craftingSlots.get(CRAFTING_GRID_TOP_LEFT).getSection()
 		) {
 			@Override
 			public boolean mayPlace(ItemStack stack) {
@@ -2974,7 +2975,7 @@ public final class RecipeTransferGameTests {
 	}
 
 	private static Slot lockedSlot(Slot slot) {
-		return new Slot(slot.container, slot.getContainerSlot(), slot.x, slot.y) {
+		return new Slot(slot.container, slot.getContainerSlot(), slot.x, slot.y, slot.getSection()) {
 			@Override
 			public boolean mayPickup(Player player) {
 				return false;
@@ -2983,7 +2984,7 @@ public final class RecipeTransferGameTests {
 	}
 
 	private static Slot itemHandlerSlot(Slot slot, ItemStacksResourceHandler itemHandler) {
-		return new ResourceHandlerSlot(itemHandler, itemHandler::set, 0, slot.x, slot.y);
+		return new ResourceHandlerSlot(itemHandler, itemHandler::set, 0, slot.x, slot.y, slot.getSection());
 	}
 
 	private static List<Slot> getCraftingResultSlots(AbstractCraftingMenu menu) {
