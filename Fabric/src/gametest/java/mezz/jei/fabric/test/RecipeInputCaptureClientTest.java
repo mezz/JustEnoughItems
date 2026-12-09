@@ -63,7 +63,7 @@ final class RecipeInputCaptureClientTest {
 				gui().showRecipes(testCategory, recipes, List.of());
 				return testCategory;
 			});
-			context.waitTicks(3);
+			ScreenRenderTracker.awaitNextFrame(context);
 			List<IRecipeLayoutDrawable<?>> layouts = context.computeOnClient(client -> visibleLayouts());
 			check(layouts.size() == 2, "Both test recipes must be visible");
 			IRecipeLayoutDrawable<?> first = layouts.getFirst();
@@ -143,7 +143,7 @@ final class RecipeInputCaptureClientTest {
 			context.runOnClient(client -> check(!scrollbar(a.scrollbox).isDragging(), "Changing screens must stop the recipe scrollbar"));
 			context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
 			context.runOnClient(client -> client.gui.setScreen(gui()));
-			context.waitTicks(3);
+			ScreenRenderTracker.awaitNextFrame(context);
 			IRecipeLayoutDrawable<?> reopened = context.computeOnClient(client -> visibleLayouts().getFirst());
 			Controls reopenedControls = context.computeOnClient(client -> Objects.requireNonNull(category.controls.get(reopened.getRecipe())));
 			move(context, reopened, 76, 12);
@@ -157,7 +157,7 @@ final class RecipeInputCaptureClientTest {
 			context.runOnClient(client -> check(reopenedControls.listener.releases == releasesBeforeClose, "Changing screens must not synthesize an API release"));
 			context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
 			context.runOnClient(client -> client.gui.setScreen(gui()));
-			context.waitTicks(3);
+			ScreenRenderTracker.awaitNextFrame(context);
 			assertRecipeButtons(context, category);
 		} finally {
 			context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
@@ -378,7 +378,7 @@ final class RecipeInputCaptureClientTest {
 		int scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
 		var area = context.computeOnClient(client -> layout.getRect());
 		context.getInput().setCursorPos((area.getX() + x) * scale, (area.getY() + y) * scale);
-		context.waitTick();
+		context.runOnClient(client -> client.mouseHandler.handleAccumulatedMovement());
 	}
 
 	private static <T> void set(List<Runnable> cleanup, IConfigValue<T> config, T value) {

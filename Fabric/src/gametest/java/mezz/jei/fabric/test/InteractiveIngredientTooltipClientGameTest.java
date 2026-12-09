@@ -77,14 +77,13 @@ public class InteractiveIngredientTooltipClientGameTest implements FabricClientG
 				);
 				gui().show(List.of(focus));
 			});
-			context.waitTicks(2);
+			ScreenRenderTracker.awaitNextFrame(context);
 			Point source = context.computeOnClient(client -> findPoint((x, y) -> layouts().getRecipeLayoutUnderMouse(x, y)
 				.flatMap(layout -> layout.getRecipeLayout().getSlotUnderMouse(x, y))
 				.filter(slot -> slot.slot().getDisplayedIngredients().count() > 1)
 				.isPresent()));
 			context.getInput().holdKey(InputConstants.KEY_LSHIFT);
 			move(context, source);
-			context.waitTicks(2);
 			// Render the tooltip because advancing game ticks does not calculate its input bounds.
 			context.takeScreenshot("jei-interactive-tooltip-open");
 			Point blank = context.computeOnClient(client -> findPoint((x, y) -> {
@@ -178,7 +177,6 @@ public class InteractiveIngredientTooltipClientGameTest implements FabricClientG
 				.stream().limit(80).forEach(runtime.getBookmarkManager()::add);
 		});
 		move(context, new Point(source.x() + 1, source.y() + 1));
-		context.waitTicks(2);
 		// Render the replacement tooltip before checking which bookmarks its bounds cover.
 		context.takeScreenshot("jei-interactive-tooltip-bookmark-occlusion");
 		Point covered = context.computeOnClient(client -> findPoint(

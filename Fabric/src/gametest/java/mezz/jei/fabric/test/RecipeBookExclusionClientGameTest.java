@@ -3,9 +3,7 @@ package mezz.jei.fabric.test;
 import mezz.jei.common.Internal;
 import mezz.jei.common.util.ImmutableRect2i;
 import mezz.jei.test.lib.JUnitXmlTestReporter;
-import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.TabButton;
 import net.minecraft.client.gui.components.tabs.TabNavigationBar;
@@ -13,29 +11,13 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.recipebook.RecipeBookComponent;
 
 import java.util.HashSet;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 @SuppressWarnings("UnstableApiUsage")
-public final class RecipeBookExclusionClientGameTest implements FabricClientGameTest {
-	@Override
-	public void runTest(ClientGameTestContext context) {
-		JUnitXmlTestReporter.runAndReport("fabric-client-gametest", getClass().getSimpleName(), () -> {
-			try (TestSingleplayerContext ignored = context.worldBuilder().create()) {
-				JeiFabricClientGameTestAssertions.assertJeiStartedWithSyncedRecipes(context);
-				context.runOnClient(client -> {
-					var previousScreen = client.gui.screen();
-					InventoryScreen inventory = new InventoryScreen(Objects.requireNonNull(client.player));
-					client.gui.setScreen(inventory);
-					try {
-						assertRecipeBookExclusions(inventory);
-					} finally {
-						client.gui.setScreen(previousScreen);
-					}
-				});
-			}
-		});
+final class RecipeBookExclusionClientGameTest {
+	static void run(ClientGameTestContext context, InventoryScreen inventory) {
+		JUnitXmlTestReporter.runAndReport("fabric-client-gametest", RecipeBookExclusionClientGameTest.class.getSimpleName(), () -> context.runOnClient(client -> assertRecipeBookExclusions(inventory)));
 	}
 
 	private static void assertRecipeBookExclusions(InventoryScreen inventory) {

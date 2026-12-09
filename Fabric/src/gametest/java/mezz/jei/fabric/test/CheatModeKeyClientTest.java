@@ -9,6 +9,7 @@ import mezz.jei.test.lib.JUnitXmlTestReporter;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 
@@ -25,6 +26,9 @@ public class CheatModeKeyClientTest implements FabricClientGameTest {
 			try (TestSingleplayerContext ignored = context.worldBuilder().create()) {
 				context.waitFor(client -> Internal.getOptionalJeiRuntime().isPresent(), ClientGameTestContext.DEFAULT_TIMEOUT);
 				run(context);
+				if (FabricLoader.getInstance().isModLoaded("mezz_config_gui")) {
+					QuickConfigClientGameTest.run(context);
+				}
 			}
 		});
 	}

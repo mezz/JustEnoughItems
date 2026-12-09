@@ -5,6 +5,7 @@ import mezz.jei.common.network.ClientConnectionHelper;
 import mezz.jei.common.network.IConnectionToServer;
 import mezz.jei.fabric.events.JeiLifecycleEvents;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.recipe.v1.sync.ClientRecipeSynchronizedEvent;
 import net.fabricmc.fabric.impl.recipe.sync.SynchronizedRecipesImpl;
 import net.minecraft.core.RegistrySetBuilder;
@@ -12,6 +13,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeMap;
@@ -101,6 +103,22 @@ final class JeiFabricClientGameTestAssertions {
 				Internal.getClientSyncedRecipes().values().isEmpty() &&
 				Internal.getJeiRuntime() != fallbackRuntime;
 		}, ClientGameTestContext.DEFAULT_TIMEOUT);
+	}
+
+	/** Waits for the integrated server to process packets sent by the preceding client input. */
+	static void awaitServerInput(ClientGameTestContext context, TestServerContext server) {
+		int selected = context.computeOnClient(client -> client.player.getInventory().getSelectedSlot());
+		int next = (selected + 1) % Inventory.getSelectionSize();
+		// Hotbar updates and JEI inventory actions arrive on the same ordered connection.
+		// Observe a later slot change on the server before asserting that an input did nothing.
+		server.waitFor(minecraft -> minecraft.getPlayerList().getPlayers().getFirst().getInventory().getSelectedSlot() == selected);
+		try {
+			context.runOnClient(client -> client.player.getInventory().setSelectedSlot(next));
+			server.waitFor(minecraft -> minecraft.getPlayerList().getPlayers().getFirst().getInventory().getSelectedSlot() == next);
+		} finally {
+			context.runOnClient(client -> client.player.getInventory().setSelectedSlot(selected));
+		}
+		server.waitFor(minecraft -> minecraft.getPlayerList().getPlayers().getFirst().getInventory().getSelectedSlot() == selected);
 	}
 
 	public static void assertServerHasJei(ClientGameTestContext context) {

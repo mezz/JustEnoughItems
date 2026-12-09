@@ -35,7 +35,7 @@ public class ContainerIngredientShortcutsClientTest implements FabricClientGameT
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		JUnitXmlTestReporter.runAndReport("fabric-client-gametest", getClass().getSimpleName(), () -> {
-			try (TestSingleplayerContext ignored = context.worldBuilder().create()) {
+			try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
 				JeiFabricClientGameTestAssertions.assertJeiStartedWithSyncedRecipes(context);
 				try {
 					for (boolean offscreen : new boolean[]{true, false}) {
@@ -44,6 +44,7 @@ public class ContainerIngredientShortcutsClientTest implements FabricClientGameT
 				} finally {
 					context.runOnClient(client -> client.gui.setScreen(null));
 				}
+				RecipeTransferShortcutsClientTest.run(context, singleplayer.getServer());
 			}
 		});
 	}
@@ -54,7 +55,6 @@ public class ContainerIngredientShortcutsClientTest implements FabricClientGameT
 			client.gui.setScreen(result);
 			return result;
 		});
-		context.waitTicks(2);
 		ScreenPosition point = context.computeOnClient(client -> screen.slotPoint());
 		move(context, point);
 		context.runOnClient(client -> {
@@ -68,9 +68,8 @@ public class ContainerIngredientShortcutsClientTest implements FabricClientGameT
 
 		for (int key : new int[]{InputConstants.KEY_R, InputConstants.KEY_U}) {
 			context.getInput().pressKey(key);
-			context.waitTicks(2);
+			context.waitForScreen(RecipesGui.class);
 			context.runOnClient(client -> {
-				check(client.gui.screen() == gui(), "Key " + key + " must open recipes for the hovered container ingredient (offscreen=" + offscreen + ")");
 				var logic = new ReflectionUtil().getFieldWithClass(gui(), IRecipeGuiLogic.class).findFirst().orElseThrow();
 				var focuses = new ReflectionUtil().getFieldWithClass(logic, ILookupState.class).findFirst().orElseThrow()
 					.getFocuses().getItemStackFocuses().toList();
@@ -110,7 +109,7 @@ public class ContainerIngredientShortcutsClientTest implements FabricClientGameT
 	private static void move(ClientGameTestContext context, ScreenPosition point) {
 		double scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
 		context.getInput().setCursorPos(point.x() * scale, point.y() * scale);
-		context.waitTicks(2);
+		context.runOnClient(client -> client.mouseHandler.handleAccumulatedMovement());
 	}
 
 	private static RecipesGui gui() {

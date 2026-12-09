@@ -118,7 +118,7 @@ public class IngredientKeyboardNavigationClientGameTest implements FabricClientG
 			Internal.getJeiRuntime().getIngredientFilter().setFilterText(filter);
 			client.gui.setScreen(new InventoryScreen(Objects.requireNonNull(client.player)));
 		});
-		context.waitTicks(2);
+		ScreenRenderTracker.awaitNextFrame(context);
 	}
 
 	private static void focus(ClientGameTestContext context) {
@@ -160,7 +160,7 @@ public class IngredientKeyboardNavigationClientGameTest implements FabricClientG
 						Internal.getJeiRuntime().getIngredientFilter().setFilterText("planks");
 						ImeTextInputTestUtil.openCreativeSearchWithTextInputFocused(client, search());
 					});
-					context.waitTicks(2);
+					ScreenRenderTracker.awaitNextFrame(context);
 				} else {
 					open(context, "planks");
 				}
@@ -190,14 +190,14 @@ public class IngredientKeyboardNavigationClientGameTest implements FabricClientG
 		assertLookupAndClose(context, hoveredIngredient, RecipeIngredientRole.OUTPUT);
 		for (var mode : IngredientGridNavigationMode.values()) {
 			context.runOnClient(client -> Internal.getClientConfigs().getIngredientListConfig().navigationMode().set(mode));
+			focus(context);
+			context.getInput().pressKey(InputConstants.KEY_RIGHT);
+			context.getInput().pressKey(InputConstants.KEY_DOWN);
+			context.getInput().pressKey(InputConstants.KEY_DOWN);
+			IElement<?> selected = context.computeOnClient(client -> focused().getOptionalElement().orElseThrow());
+			var other = context.computeOnClient(client -> grid().getSlots().filter(slot -> slot.getOptionalElement().isPresent()).findFirst().orElseThrow().getArea());
+			moveMouse(context, other);
 			for (int key : new int[]{InputConstants.KEY_R, InputConstants.KEY_U, InputConstants.KEY_RETURN}) {
-				focus(context);
-				context.getInput().pressKey(InputConstants.KEY_RIGHT);
-				context.getInput().pressKey(InputConstants.KEY_DOWN);
-				context.getInput().pressKey(InputConstants.KEY_DOWN);
-				IElement<?> selected = context.computeOnClient(client -> focused().getOptionalElement().orElseThrow());
-				var other = context.computeOnClient(client -> grid().getSlots().filter(slot -> slot.getOptionalElement().isPresent()).findFirst().orElseThrow().getArea());
-				moveMouse(context, other);
 				context.getInput().pressKey(key);
 				RecipeIngredientRole expectedRole = switch (key) {
 					case InputConstants.KEY_U -> RecipeIngredientRole.INPUT;
@@ -207,8 +207,6 @@ public class IngredientKeyboardNavigationClientGameTest implements FabricClientG
 				assertSelected(context, selected, "Returning from recipes in " + mode);
 			}
 		}
-		focus(context);
-		context.getInput().pressKey(InputConstants.KEY_RIGHT);
 		ITypedIngredient<?> selected = context.computeOnClient(client -> focused().getOptionalElement().orElseThrow().getTypedIngredient());
 		boolean bookmarked = context.computeOnClient(client -> Internal.getJeiRuntime().getBookmarkManager().contains(selected));
 		try {
@@ -306,22 +304,24 @@ public class IngredientKeyboardNavigationClientGameTest implements FabricClientG
 			check(search().isFocused() && search().getValue().isEmpty(), "The end of history must keep search focused");
 			Internal.getClientConfigs().getClientConfig().searchCompletionEnabled().set(true);
 		});
-		context.waitTicks(3);
-		context.runOnClient(client -> check(search().isCompletionVisible(), "Expected prefix suggestions"));
+		context.waitFor(client -> search().isCompletionVisible());
 		FabricKeyModifiersClientGameTest.pressAltModifiedKey(context, InputConstants.KEY_UP);
 		context.runOnClient(client -> check(search().isFocused() && search().getValue().equals("birch planks"), "History must remain available while suggestions are visible"));
-		context.runOnClient(client -> search().setValue(""));
-		context.waitTicks(3);
+		// The previous query can still have a visible menu until JEI extracts the next frame.
+		Runnable resetSuggestions = () -> {
+			context.runOnClient(client -> search().setValue(""));
+			ScreenRenderTracker.awaitNextFrame(context);
+			context.runOnClient(client -> check(search().isCompletionVisible(), "Empty search must show prefix suggestions"));
+		};
+		resetSuggestions.run();
 		context.getInput().pressKey(InputConstants.KEY_RETURN);
 		String firstSuggestion = context.computeOnClient(client -> search().getValue());
-		context.runOnClient(client -> search().setValue(""));
-		context.waitTicks(3);
+		resetSuggestions.run();
 		context.getInput().pressKey(InputConstants.KEY_DOWN);
 		context.runOnClient(client -> check(search().isFocused() && search().getValue().isEmpty(), "Suggestion navigation must preserve the query and text focus"));
 		context.getInput().pressKey(InputConstants.KEY_RETURN);
 		context.runOnClient(client -> check(!search().getValue().isEmpty() && !search().getValue().equals(firstSuggestion), "Down must choose a different suggestion"));
-		context.runOnClient(client -> search().setValue(""));
-		context.waitTicks(3);
+		resetSuggestions.run();
 		context.getInput().pressKey(InputConstants.KEY_UP);
 		context.getInput().pressKey(InputConstants.KEY_DOWN);
 		context.getInput().pressKey(InputConstants.KEY_RETURN);
@@ -347,7 +347,7 @@ public class IngredientKeyboardNavigationClientGameTest implements FabricClientG
 	private static void moveMouse(ClientGameTestContext context, ImmutableRect2i area) {
 		double scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
 		context.getInput().setCursorPos((area.x() + 4) * scale, (area.y() + 4) * scale);
-		context.waitTicks(2);
+		context.runOnClient(client -> client.mouseHandler.handleAccumulatedMovement());
 	}
 
 	private static void assertSearchTransitions(ClientGameTestContext context) {
@@ -360,8 +360,7 @@ public class IngredientKeyboardNavigationClientGameTest implements FabricClientG
 			Internal.getClientConfigs().getClientConfig().searchCompletionEnabled().set(true);
 			search().setValue("@mine");
 		});
-		context.waitTicks(3);
-		context.runOnClient(client -> check(search().isCompletionVisible(), "Expected a mod-name suggestion"));
+		context.waitFor(client -> search().isCompletionVisible());
 		context.getInput().pressKey(InputConstants.KEY_RETURN);
 		context.runOnClient(client -> {
 			check(search().isFocused() && grid().getFocusedSlot().isEmpty(), "Accepting a suggestion must keep text focus");
@@ -423,8 +422,7 @@ public class IngredientKeyboardNavigationClientGameTest implements FabricClientG
 		boolean enabled = context.computeOnClient(client -> Internal.getClientToggleState().isOverlayEnabled());
 		try {
 			context.runOnClient(client -> Internal.getClientToggleState().setOverlayEnabled(false));
-			context.waitTicks(2);
-			context.runOnClient(client -> check(grid().getFocusedSlot().isEmpty(), "Hiding the overlay must release keyboard focus before the next key press"));
+			context.waitFor(client -> grid().getFocusedSlot().isEmpty());
 		} finally {
 			context.runOnClient(client -> Internal.getClientToggleState().setOverlayEnabled(enabled));
 		}
@@ -475,12 +473,13 @@ public class IngredientKeyboardNavigationClientGameTest implements FabricClientG
 		List<IElement<?>> ingredients = context.computeOnClient(client -> ingredients());
 		int columns = context.computeOnClient(client -> grid().getColumnCount());
 		int startX = context.computeOnClient(client -> focused().getArea().x());
-		for (int row = 1; row <= 5; row++) {
+		int lastRow = rows + 1;
+		for (int row = 1; row <= lastRow; row++) {
 			context.getInput().pressKey(InputConstants.KEY_DOWN);
 			assertSelected(context, ingredients.get(row * columns + 2), "Down across a boundary in " + mode + " with " + rows + " rows");
 			context.runOnClient(client -> check(focused().getArea().x() == startX, "Down must preserve the column across a boundary"));
 		}
-		for (int row = 4; row >= 0; row--) {
+		for (int row = lastRow - 1; row >= 0; row--) {
 			context.getInput().pressKey(InputConstants.KEY_UP);
 			assertSelected(context, ingredients.get(row * columns + 2), "Up across a boundary in " + mode + " with " + rows + " rows");
 			context.runOnClient(client -> check(focused().getArea().x() == startX, "Up must preserve the column across a boundary"));
@@ -500,11 +499,11 @@ public class IngredientKeyboardNavigationClientGameTest implements FabricClientG
 		context.getInput().pressKey(InputConstants.KEY_F);
 		context.getInput().pressKey(InputConstants.KEY_TAB);
 		assertSelected(context, ingredients.getFirst(), "Tab from search");
-		for (int i = 1; i < ingredients.size(); i++) {
+		for (int i = 1; i <= pageSize; i++) {
 			context.getInput().pressKey(InputConstants.KEY_TAB);
 			assertSelected(context, ingredients.get(i), "Tab forward in " + mode);
 		}
-		for (int i = ingredients.size() - 2; i >= 0; i--) {
+		for (int i = pageSize - 1; i >= 0; i--) {
 			FabricKeyModifiersClientGameTest.pressShiftModifiedKey(context, InputConstants.KEY_TAB);
 			context.waitTick();
 			assertSelected(context, ingredients.get(i), "Shift-Tab backward in " + mode);
@@ -544,7 +543,7 @@ public class IngredientKeyboardNavigationClientGameTest implements FabricClientG
 		open(context, "planks");
 		focus(context);
 		context.runOnClient(client -> Internal.getJeiRuntime().getIngredientFilter().setFilterText("jei_no_matching_ingredient_4540"));
-		context.waitTicks(2);
+		context.waitFor(client -> grid().getSlots().noneMatch(slot -> slot.getOptionalElement().isPresent()));
 		context.getInput().pressKey(InputConstants.KEY_RETURN);
 		context.runOnClient(client -> check(!(client.gui.screen() instanceof RecipesGui), "A removed selection must not open stale recipes"));
 		open(context, "planks");
@@ -571,7 +570,7 @@ public class IngredientKeyboardNavigationClientGameTest implements FabricClientG
 				Internal.getJeiRuntime().getIngredientFilter().setFilterText("planks");
 				ImeTextInputTestUtil.openCreativeSearchWithTextInputFocused(client, search());
 			});
-			context.waitTicks(2);
+			ScreenRenderTracker.awaitNextFrame(context);
 			context.runOnClient(client -> check(client.gui.screen() instanceof CreativeModeInventoryScreen, "The creative fixture must remain open between key presses"));
 			focus(context);
 			context.getInput().pressKey(InputConstants.KEY_RIGHT);

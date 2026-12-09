@@ -22,11 +22,9 @@ public class JeiFabricSingleplayerClientGameTest implements FabricClientGameTest
 				FabricLoader loader = FabricLoader.getInstance();
 				boolean hasConfigGui = loader.isModLoaded("mezz_config_gui");
 				if (hasConfigGui) {
-					QuickConfigClientGameTest.run(context);
-					ConfigGuiKeyModifiersClientGameTest.run(context);
 					ConfigScreenClientTest.assertConfigScreenRenders(context, "jei-config-menu");
 				}
-				try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
+				try (TestSingleplayerContext ignored = context.worldBuilder().create()) {
 					JeiFabricClientGameTestAssertions.assertJeiStartedWithSyncedRecipes(context);
 					JeiFabricClientGameTestAssertions.assertServerHasJei(context);
 					if (hasConfigGui) {
@@ -46,7 +44,6 @@ public class JeiFabricSingleplayerClientGameTest implements FabricClientGameTest
 					CookingCategoryExtensionClientTest.run(context);
 					ExtractorRenderingClientTest.run(context);
 					RecipeGuiScrollingClientTest.run(context);
-					RecipeTransferShortcutsClientTest.run(context, singleplayer.getServer());
 				}
 				JeiFabricClientGameTestAssertions.assertClientRecipesCleared(context, "Fabric singleplayer");
 			}

@@ -41,6 +41,11 @@ public class FabricKeyModifiersClientGameTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		JUnitXmlTestReporter.runAndReport("fabric-client-gametest", getClass().getSimpleName(), () -> {
+			boolean withoutAmecs = "without-amecs".equals(System.getProperty("jei.test.variant"));
+			check(AMECS_LOADED != withoutAmecs, "Unexpected AMECS installation for the Fabric client test variant");
+			if (FabricLoader.getInstance().isModLoaded("mezz_config_gui")) {
+				ConfigGuiKeyModifiersClientGameTest.run(context);
+			}
 			if (AMECS_LOADED) {
 				AmecsKeyModifiersClientGameTestHelper.assertControlsAndPersistence(context);
 			} else {

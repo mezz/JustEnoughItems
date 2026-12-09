@@ -60,7 +60,7 @@ public class CheatToInventoryClientGameTest implements FabricClientGameTest {
 					RecipeIngredientRole.OUTPUT, VanillaTypes.ITEM_STACK, new ItemStack(Items.IRON_PICKAXE));
 				gui().show(List.of(focus));
 			});
-			context.waitTicks(2);
+			context.waitForScreen(RecipesGui.class);
 			move(context, context.computeOnClient(client -> findRecipeIngredient(Items.STICK)));
 			giveAndCheck(context, server, Items.STICK, stickCount);
 			move(context, context.computeOnClient(client -> findRecipeIngredient(Items.IRON_PICKAXE)));
@@ -84,7 +84,7 @@ public class CheatToInventoryClientGameTest implements FabricClientGameTest {
 			context.runOnClient(client -> Internal.getClientToggleState().setCheatItemsEnabled(false));
 			int before = context.computeOnClient(client -> client.player.getInventory().countItem(Items.STICK));
 			context.getInput().pressKey(InputConstants.KEY_P);
-			context.waitTicks(5);
+			JeiFabricClientGameTestAssertions.awaitServerInput(context, server);
 			server.runOnServer(minecraft -> check(minecraft.getPlayerList().getPlayers().getFirst().getInventory().countItem(Items.STICK) == before,
 				"Disabled cheat mode must not give items on the server"));
 			context.runOnClient(client -> check(client.player.getInventory().countItem(Items.STICK) == before,
@@ -128,7 +128,7 @@ public class CheatToInventoryClientGameTest implements FabricClientGameTest {
 	private static void move(ClientGameTestContext context, Point point) {
 		int scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
 		context.getInput().setCursorPos(point.x() * scale, point.y() * scale);
-		context.waitTick();
+		context.runOnClient(client -> client.mouseHandler.handleAccumulatedMovement());
 	}
 
 	private static RecipesGui gui() {

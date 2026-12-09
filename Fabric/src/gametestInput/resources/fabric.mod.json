@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "jei-test-input",
+  "version": "1.0.0",
+  "name": "JEI Fabric Input Tests",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "mezz.jei.fabric.test.ChatItemLinksClientGameTest",
+      "mezz.jei.fabric.test.FabricKeyModifiersClientGameTest",
+      "mezz.jei.fabric.test.CheatToInventoryClientGameTest",
+      "mezz.jei.fabric.test.CheatModeKeyClientTest",
+      "mezz.jei.fabric.test.IngredientKeyboardNavigationClientGameTest",
+      "mezz.jei.fabric.test.IngredientListVisibilityClientGameTest",
+      "mezz.jei.fabric.test.JeiFabricTextInputClientGameTest",
+      "mezz.jei.fabric.test.ContainerIngredientShortcutsClientTest",
+      "mezz.jei.fabric.test.InteractiveIngredientTooltipClientGameTest",
+      "mezz.jei.fabric.test.OverlayInputClientGameTest"
+    ]
+  },
+  "depends": {
+    "jei-test": "*"
+  }
+}

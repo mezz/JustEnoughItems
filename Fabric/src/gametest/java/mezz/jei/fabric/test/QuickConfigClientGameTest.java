@@ -17,7 +17,6 @@ import net.minecraft.client.input.PreeditEvent;
 import mezz.jei.gui.config.JeiConfigGuiPlugin;
 import mezz.jei.test.lib.JUnitXmlTestReporter;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.mezzdev.config.gui.ConfigContentPage;
 import net.mezzdev.config.gui.ConfigScreen;
 import net.mezzdev.config.gui.api.ConfigInfo;
@@ -37,134 +36,128 @@ final class QuickConfigClientGameTest {
 
 	static void run(ClientGameTestContext context) {
 		JUnitXmlTestReporter.runAndReport("fabric-client-gametest", QuickConfigClientGameTest.class.getSimpleName(), () -> {
-			try (TestSingleplayerContext ignored = context.worldBuilder().create()) {
-				JeiFabricClientGameTestAssertions.assertJeiStartedWithSyncedRecipes(context);
-				context.runOnClient(client -> {
-					check(client.options.getSoundSourceVolume(SoundSource.MASTER) == 0.0F, "Game audio must be muted");
-					client.gui.setScreen(new InventoryScreen(Objects.requireNonNull(client.player)));
-				});
-				context.waitFor(client -> overlay().isListDisplayed());
-				var controller = context.computeOnClient(client -> controller());
-				AtomicBoolean observe = new AtomicBoolean(true);
-				AtomicBoolean clipped = new AtomicBoolean();
-				AtomicBoolean foregroundRendered = new AtomicBoolean();
-				context.runOnClient(client -> JeiScreenEvents.DRAW_FOREGROUND.register((screen, graphics) -> {
-					if (observe.get() && controller.isQuickMenuOpen()) {
-						foregroundRendered.set(true);
-						var wrench = wrenchArea();
-						if (!graphics.containsPointInScissor(wrench.x() + wrench.width() / 2, wrench.y() + wrench.height() / 2)) {
-							clipped.set(true);
-						}
+			context.runOnClient(client -> {
+				check(client.options.getSoundSourceVolume(SoundSource.MASTER) == 0.0F, "Game audio must be muted");
+				client.gui.setScreen(new InventoryScreen(Objects.requireNonNull(client.player)));
+			});
+			context.waitFor(client -> overlay().isListDisplayed());
+			var controller = context.computeOnClient(client -> controller());
+			AtomicBoolean observe = new AtomicBoolean(true);
+			AtomicBoolean clipped = new AtomicBoolean();
+			AtomicBoolean foregroundRendered = new AtomicBoolean();
+			context.runOnClient(client -> JeiScreenEvents.DRAW_FOREGROUND.register((screen, graphics) -> {
+				if (observe.get() && controller.isQuickMenuOpen()) {
+					foregroundRendered.set(true);
+					var wrench = wrenchArea();
+					if (!graphics.containsPointInScissor(wrench.x() + wrench.width() / 2, wrench.y() + wrench.height() / 2)) {
+						clipped.set(true);
 					}
-				}));
-				// Creating the menu resolves every default and additional reference, including nested/custom values.
-				context.runOnClient(client -> check(controller.openQuickMenu(), "The JEI wrench menu must open"));
-				var selection = context.computeOnClient(client -> selection(controller));
-				var original = context.computeOnClient(client -> selection.getValue());
-				boolean bookmarksEnabled = context.computeOnClient(client -> Internal.getClientToggleState().isBookmarkEnabled());
-				try {
-					context.runOnClient(client -> {
-						quickMenu(controller).close();
-						selection.set(selection.getDefaultValue());
-					});
-					click(context, context.computeOnClient(client -> wrenchArea()));
-					context.runOnClient(client -> {
-						check(controller.isQuickMenuOpen(), "Clicking the wrench must open the menu");
-						check(selection.getDefaultValue().equals(List.of(
-							"lists.bookmarkList.bookmarkOverlayEnabled",
-							"recipes.lookups.history.enabled",
-							"cheating.cheatModeEnabled",
-							"lists.ingredientList.hideIngredientsWhenNotSearching",
-							"search.completion.searchCompletionEnabled"
-						)), "The quick menu must show the intended defaults in order");
-						var options = (java.util.Map<?, ?>) field(field(quickMenu(controller), "model"), "availableRows");
-						check(!options.containsKey("advanced.editModeEnabled"), "Edit mode must not be available in the quick menu");
-						check(List.copyOf(options.keySet()).subList(5, options.size()).equals(List.of(
-							"lists.bookmarks.bookmarkPreviewMode",
-							"search.centerSearch",
-							"recipes.lookups.history.maxRows",
-							"lists.ingredientList.ingredientSorting.ingredientSortStages"
-						)), "The quick menu must offer the intended additional settings in order");
-					});
-					var filterBefore = context.computeOnClient(client -> Internal.getJeiRuntime().getIngredientFilter().getFilterText());
-					context.runOnClient(client -> {
-						// Even a previously focused JEI field must not receive typing through the modal menu.
-						var search = (mezz.jei.gui.input.GuiTextFieldFilter) field(overlay(), "searchField");
-						search.setFocused(true);
-						mezz.jei.test.client.ImeTextInputTestUtil.invokeCharacterCallback(client.keyboardHandler, client.getWindow().handle(), new net.minecraft.client.input.CharacterEvent('x'));
-						check(Internal.getJeiRuntime().getIngredientFilter().getFilterText().equals(filterBefore), "Typing in the quick menu must not edit JEI search");
-					});
-					checkShortcutIsolation(context, controller);
-					checkImeIsolation(context, controller);
-					checkHeldKeyRelease(context, controller);
-					var row = context.computeOnClient(client -> {
-						var page = (ConfigContentPage) field(quickMenu(controller), "page");
-						return rectangle(page.getEntries().getFirst().getArea());
-					});
-					int initialScale = context.computeOnClient(client -> client.getWindow().getGuiScale());
-					context.getInput().setCursorPos((row.x() + 5) * initialScale, (row.y() + row.height() / 2.0) * initialScale);
-					context.waitTicks(2);
-					context.runOnClient(client -> check(field(field(field(quickMenu(controller), "view"), "infoPanel"), "info") != null,
-						"Hovering a setting must populate the bottom information panel"));
-					context.takeScreenshot("jei-quick-menu");
-					check(foregroundRendered.get(), "JEI must render while the quick menu is open");
-					check(!clipped.get(), "The quick menu must not clip away JEI's foreground or wrench");
-					var bookmarkControl = context.computeOnClient(client -> {
-						var page = (ConfigContentPage) field(quickMenu(controller), "page");
-						return rectangle(field(page.getEntries().getFirst(), "valueArea"));
-					});
-					click(context, bookmarkControl);
-					context.runOnClient(client -> check(Internal.getClientToggleState().isBookmarkEnabled() != bookmarksEnabled,
-						"The menu must use JEI's registered bookmark toggle"));
-					var wrench = context.computeOnClient(client -> wrenchArea());
-					int scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
-					context.getInput().setCursorPos((wrench.x() + wrench.width() / 2.0) * scale, (wrench.y() + wrench.height() / 2.0) * scale);
-					context.waitTicks(2);
-					context.runOnClient(client -> {
-						var info = (ConfigInfo) field(field(field(quickMenu(controller), "view"), "infoPanel"), "info");
-						check(info != null && info.lines().stream().anyMatch(line -> line.getString().equals(net.minecraft.network.chat.Component.translatable("jei.tooltip.config.open.full").getString())),
-							"Hovering the wrench must explain how to open the full settings screen");
-					});
-					context.takeScreenshot("jei-quick-menu-wrench-help");
-					var inventory = context.computeOnClient(client -> client.gui.screen());
-					click(context, wrench);
-					context.runOnClient(client -> check(!controller.isQuickMenuOpen() && client.gui.screen() instanceof ConfigScreen,
-						"Clicking the wrench again must open the full config screen"));
-					context.setScreen(() -> inventory);
-					context.runOnClient(client -> {
-						selection.set(List.of("lists.bookmarks.bookmarkPreviewMode", "search.centerSearch"));
-						var recreated = JeiConfigGuiPlugin.createQuickMenu().orElseThrow();
-						check(recreated.open(() -> wrenchArea().toMutable(), () -> true), "A new handle must open with saved choices");
-						var page = (ConfigContentPage) field(recreated, "page");
-						check(page.getEntries().size() == 2, "New menu handles must retain the saved selection");
-						check(page.getEntries().getFirst().getConfigValue().getName().equals("bookmarkPreviewMode"),
-							"Additional settings must reuse the full screen's custom editor value");
-						recreated.close();
-					});
-					context.runOnClient(client -> check(controller.openQuickMenu(), "The quick menu must reopen"));
-					var fullConfigButton = context.computeOnClient(client -> {
-						Object sharedMenu = field(quickMenu(controller), "layout");
-						try {
-							var method = sharedMenu.getClass().getDeclaredMethod("fullConfigButtonArea");
-							method.setAccessible(true);
-							return rectangle(method.invoke(sharedMenu));
-						} catch (ReflectiveOperationException e) {
-							throw new AssertionError(e);
-						}
-					});
-					context.takeScreenshot("jei-quick-menu-full-config-button");
-					click(context, fullConfigButton);
-					context.runOnClient(client -> check(client.gui.screen() instanceof ConfigScreen && !controller.isQuickMenuOpen(),
-						"The quick-menu header button must open JEI's full config screen"));
-
-				} finally {
-					observe.set(false);
-					context.runOnClient(client -> {
-						quickMenu(controller).close();
-						selection.set(original);
-						Internal.getClientToggleState().setBookmarkEnabled(bookmarksEnabled);
-					});
 				}
+			}));
+			// Creating the menu resolves every default and additional reference, including nested/custom values.
+			context.runOnClient(client -> check(controller.openQuickMenu(), "The JEI wrench menu must open"));
+			var selection = context.computeOnClient(client -> selection(controller));
+			var original = context.computeOnClient(client -> selection.getValue());
+			boolean bookmarksEnabled = context.computeOnClient(client -> Internal.getClientToggleState().isBookmarkEnabled());
+			try {
+				context.runOnClient(client -> {
+					quickMenu(controller).close();
+					selection.set(selection.getDefaultValue());
+				});
+				click(context, context.computeOnClient(client -> wrenchArea()));
+				context.runOnClient(client -> {
+					check(controller.isQuickMenuOpen(), "Clicking the wrench must open the menu");
+					check(selection.getDefaultValue().equals(List.of(
+						"lists.bookmarkList.bookmarkOverlayEnabled",
+						"recipes.lookups.history.enabled",
+						"cheating.cheatModeEnabled",
+						"lists.ingredientList.hideIngredientsWhenNotSearching",
+						"search.completion.searchCompletionEnabled"
+					)), "The quick menu must show the intended defaults in order");
+					var options = (java.util.Map<?, ?>) field(field(quickMenu(controller), "model"), "availableRows");
+					check(!options.containsKey("advanced.editModeEnabled"), "Edit mode must not be available in the quick menu");
+					check(List.copyOf(options.keySet()).subList(5, options.size()).equals(List.of(
+						"lists.bookmarks.bookmarkPreviewMode",
+						"search.centerSearch",
+						"recipes.lookups.history.maxRows",
+						"lists.ingredientList.ingredientSorting.ingredientSortStages"
+					)), "The quick menu must offer the intended additional settings in order");
+				});
+				var filterBefore = context.computeOnClient(client -> Internal.getJeiRuntime().getIngredientFilter().getFilterText());
+				context.runOnClient(client -> {
+					// Even a previously focused JEI field must not receive typing through the modal menu.
+					var search = (mezz.jei.gui.input.GuiTextFieldFilter) field(overlay(), "searchField");
+					search.setFocused(true);
+					mezz.jei.test.client.ImeTextInputTestUtil.invokeCharacterCallback(client.keyboardHandler, client.getWindow().handle(), new net.minecraft.client.input.CharacterEvent('x'));
+					check(Internal.getJeiRuntime().getIngredientFilter().getFilterText().equals(filterBefore), "Typing in the quick menu must not edit JEI search");
+				});
+				checkShortcutIsolation(context, controller);
+				checkImeIsolation(context, controller);
+				checkHeldKeyRelease(context, controller);
+				var row = context.computeOnClient(client -> {
+					var page = (ConfigContentPage) field(quickMenu(controller), "page");
+					return rectangle(page.getEntries().getFirst().getArea());
+				});
+				int initialScale = context.computeOnClient(client -> client.getWindow().getGuiScale());
+				context.getInput().setCursorPos((row.x() + 5) * initialScale, (row.y() + row.height() / 2.0) * initialScale);
+				context.waitFor(client -> field(field(field(quickMenu(controller), "view"), "infoPanel"), "info") != null);
+				context.takeScreenshot("jei-quick-menu");
+				check(foregroundRendered.get(), "JEI must render while the quick menu is open");
+				check(!clipped.get(), "The quick menu must not clip away JEI's foreground or wrench");
+				var bookmarkControl = context.computeOnClient(client -> {
+					var page = (ConfigContentPage) field(quickMenu(controller), "page");
+					return rectangle(field(page.getEntries().getFirst(), "valueArea"));
+				});
+				click(context, bookmarkControl);
+				context.runOnClient(client -> check(Internal.getClientToggleState().isBookmarkEnabled() != bookmarksEnabled,
+					"The menu must use JEI's registered bookmark toggle"));
+				var wrench = context.computeOnClient(client -> wrenchArea());
+				int scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
+				context.getInput().setCursorPos((wrench.x() + wrench.width() / 2.0) * scale, (wrench.y() + wrench.height() / 2.0) * scale);
+				context.waitFor(client -> {
+					var info = (ConfigInfo) field(field(field(quickMenu(controller), "view"), "infoPanel"), "info");
+					return info != null && info.lines().stream().anyMatch(line -> line.getString().equals(net.minecraft.network.chat.Component.translatable("jei.tooltip.config.open.full").getString()));
+				});
+				context.takeScreenshot("jei-quick-menu-wrench-help");
+				var inventory = context.computeOnClient(client -> client.gui.screen());
+				click(context, wrench);
+				context.runOnClient(client -> check(!controller.isQuickMenuOpen() && client.gui.screen() instanceof ConfigScreen,
+					"Clicking the wrench again must open the full config screen"));
+				context.setScreen(() -> inventory);
+				context.runOnClient(client -> {
+					selection.set(List.of("lists.bookmarks.bookmarkPreviewMode", "search.centerSearch"));
+					var recreated = JeiConfigGuiPlugin.createQuickMenu().orElseThrow();
+					check(recreated.open(() -> wrenchArea().toMutable(), () -> true), "A new handle must open with saved choices");
+					var page = (ConfigContentPage) field(recreated, "page");
+					check(page.getEntries().size() == 2, "New menu handles must retain the saved selection");
+					check(page.getEntries().getFirst().getConfigValue().getName().equals("bookmarkPreviewMode"),
+						"Additional settings must reuse the full screen's custom editor value");
+					recreated.close();
+				});
+				context.runOnClient(client -> check(controller.openQuickMenu(), "The quick menu must reopen"));
+				var fullConfigButton = context.computeOnClient(client -> {
+					Object sharedMenu = field(quickMenu(controller), "layout");
+					try {
+						var method = sharedMenu.getClass().getDeclaredMethod("fullConfigButtonArea");
+						method.setAccessible(true);
+						return rectangle(method.invoke(sharedMenu));
+					} catch (ReflectiveOperationException e) {
+						throw new AssertionError(e);
+					}
+				});
+				context.takeScreenshot("jei-quick-menu-full-config-button");
+				click(context, fullConfigButton);
+				context.runOnClient(client -> check(client.gui.screen() instanceof ConfigScreen && !controller.isQuickMenuOpen(),
+					"The quick-menu header button must open JEI's full config screen"));
+
+			} finally {
+				observe.set(false);
+				context.runOnClient(client -> {
+					quickMenu(controller).close();
+					selection.set(original);
+					Internal.getClientToggleState().setBookmarkEnabled(bookmarksEnabled);
+					client.gui.setScreen(null);
+				});
 			}
 		});
 	}
@@ -243,7 +236,7 @@ final class QuickConfigClientGameTest {
 				filter.setFilterText("oak planks");
 				((mezz.jei.gui.input.GuiTextFieldFilter) field(overlay(), "searchField")).setFocused(false);
 			});
-			context.waitTicks(2);
+			ScreenRenderTracker.awaitNextFrame(context);
 			var point = context.computeOnClient(client -> {
 				for (int y = 0; y < inventory.height; y += 4) {
 					for (int x = 0; x < inventory.width; x += 4) {
@@ -337,11 +330,7 @@ final class QuickConfigClientGameTest {
 	private static void click(ClientGameTestContext context, ImmutableRect2i area) {
 		int scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
 		context.getInput().setCursorPos((area.x() + area.width() / 2.0) * scale, (area.y() + area.height() / 2.0) * scale);
-		context.waitTick();
-		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
-		context.waitTick();
-		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
-		context.waitTicks(2);
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 	}
 
 	private static void check(boolean condition, String message) {

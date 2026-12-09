@@ -81,7 +81,7 @@ public class NamedFireworkRocketsClientGameTest implements FabricClientGameTest 
 				client.gui.setScreen(new InventoryScreen(Objects.requireNonNull(client.player)));
 			});
 			context.waitFor(client -> overlay().isListDisplayed());
-			context.waitTicks(2);
+			ScreenRenderTracker.awaitNextFrame(context);
 			context.runOnClient(client -> check(overlay().getVisibleIngredients(VanillaTypes.ITEM_STACK).size() == 2,
 				"Expected exactly two named rockets in the ingredient grid"));
 
@@ -107,7 +107,7 @@ public class NamedFireworkRocketsClientGameTest implements FabricClientGameTest 
 		context.takeScreenshot("named-firework-rocket-" + color);
 		context.getInput().pressKey(InputConstants.KEY_R);
 		context.waitFor(client -> Internal.getJeiRuntime().getGuiRuntime().getRecipesGui().isOpen());
-		context.waitTicks(2);
+		ScreenRenderTracker.awaitNextFrame(context);
 
 		var results = context.computeOnClient(client -> {
 			var runtime = Internal.getJeiRuntime();
@@ -132,7 +132,7 @@ public class NamedFireworkRocketsClientGameTest implements FabricClientGameTest 
 		context.takeScreenshot("named-firework-rocket-recipes-" + color);
 		context.runOnClient(client -> Objects.requireNonNull(client.gui.screen(), "Expected the JEI recipes screen").onClose());
 		context.waitForScreen(InventoryScreen.class);
-		context.waitTicks(2);
+		ScreenRenderTracker.awaitNextFrame(context);
 		return results;
 	}
 

@@ -35,6 +35,7 @@ import net.minecraft.world.scores.ScoreHolder;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicReference;
 
 /** Exercises chat click events and JEI shortcuts through Minecraft's input callbacks (#4599). */
 @SuppressWarnings("UnstableApiUsage")
@@ -79,7 +80,6 @@ public class ChatItemLinksClientGameTest implements FabricClientGameTest {
 		Style style = itemStyle(Items.MACE).withClickEvent(new ClickEvent.RunCommand("/scoreboard players add jei4599 jei4599 1"));
 		// Send the component over the server connection, as a server plugin would.
 		server.runOnServer(minecraft -> minecraft.getPlayerList().broadcastSystemMessage(Component.literal("Server item link").setStyle(style), false));
-		context.waitTicks(5);
 		context.runOnClient(client -> client.gui.setScreen(new ChatScreen("", false)));
 		move(context, findPoint(context, style));
 		click(context);
@@ -92,12 +92,11 @@ public class ChatItemLinksClientGameTest implements FabricClientGameTest {
 			.findFirst().orElseThrow(() -> new AssertionError("Expected the server command confirmation button")));
 		move(context, runButton);
 		click(context);
-		context.waitTicks(5);
-		server.runOnServer(minecraft -> {
+		server.waitFor(minecraft -> {
 			var scoreboard = minecraft.getScoreboard();
 			var objective = Objects.requireNonNull(scoreboard.getObjective("jei4599"));
 			var score = scoreboard.getPlayerScoreInfo(ScoreHolder.forNameOnly("jei4599"), objective);
-			check(score != null && score.value() == 1, "A show_item hover must not prevent the server's run_command click event");
+			return score != null && score.value() == 1;
 		});
 	}
 
@@ -206,26 +205,28 @@ public class ChatItemLinksClientGameTest implements FabricClientGameTest {
 			}
 			client.gui.setScreen(new ChatScreen("", false));
 		});
-		context.waitTicks(2);
 	}
 
 	private static ScreenPosition findPoint(ClientGameTestContext context, Style style) {
-		return context.computeOnClient(client -> {
+		var point = new AtomicReference<ScreenPosition>();
+		context.waitFor(client -> {
 			for (int y = client.getWindow().getGuiScaledHeight() - 35; y > 20; y--) {
 				var text = JeiChatItemLinkHover.getHoveredText(client.gui.screen(), 8, y);
 				if (text.isPresent() && text.get().style().equals(style)) {
 					var area = text.get().area();
-					return new ScreenPosition(area.getX() + area.getWidth() / 2, area.getY() + area.getHeight() / 2);
+					point.set(new ScreenPosition(area.getX() + area.getWidth() / 2, area.getY() + area.getHeight() / 2));
+					return true;
 				}
 			}
-			throw new AssertionError("Expected the chat component to be visible: " + style);
+			return false;
 		});
+		return point.get();
 	}
 
 	private static void move(ClientGameTestContext context, ScreenPosition point) {
 		double scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
 		context.getInput().setCursorPos(point.x() * scale, point.y() * scale);
-		context.waitTicks(2);
+		context.runOnClient(client -> client.mouseHandler.handleAccumulatedMovement());
 	}
 
 	private static void click(ClientGameTestContext context) {

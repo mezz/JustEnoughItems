@@ -38,7 +38,15 @@ Run the standard verification suite before opening or updating a pull request:
 
 This checks formatting and API compatibility, runs unit tests and server GameTests, validates the Fabric access widener, and compiles the client GameTest source sets.
 
-Client game tests require a graphical environment. On Linux CI they run through `xvfb-run`.
+Client GameTests require a graphical environment. Run the same three clients as CI with the following command.
+
+```shell
+./gradlew :Fabric:runClientGameTest :Fabric:runClientGameTestWithoutAmecs :NeoForge:runClientRecipeSyncTest --continue --max-workers=1
+```
+
+On Linux CI this command runs under `xvfb-run`. The first Fabric client runs the full suite with AMECS. The second runs the input tests with JEI’s built-in key mappings. Register shared cases in `Fabric/src/gametest/resources/fabric.mod.json` and cases that exercise both key mapping backends in `Fabric/src/gametestInput/resources/fabric.mod.json`. Both use the same Java test source set.
+
+When several assertions describe the same click, drag, or screen transition, exercise it once and check all its effects. Share a world when cases can restore their screen, bindings, and configuration. For asynchronous behavior, wait for an observable result such as a rendered layout or a server-side inventory change.
 
 ## API compatibility
 

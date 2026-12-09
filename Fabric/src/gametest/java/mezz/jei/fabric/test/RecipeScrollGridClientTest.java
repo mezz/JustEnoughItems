@@ -181,7 +181,7 @@ final class RecipeScrollGridClientTest {
 				bookmarks.add(bookmark);
 				return (RecipeBookmarkElement<?, ?>) bookmark.getElement();
 			});
-			context.waitTicks(3);
+			ScreenRenderTracker.awaitNextFrame(context);
 			ScreenPosition source = context.computeOnClient(client -> {
 				for (int y = 0; y < client.getWindow().getGuiScaledHeight(); y++) {
 					for (int x = 0; x < client.getWindow().getGuiScaledWidth(); x++) {
@@ -195,22 +195,21 @@ final class RecipeScrollGridClientTest {
 			context.getInput().holdKey(InputConstants.KEY_LSHIFT);
 			double scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
 			context.getInput().setCursorPos(source.x() * scale, source.y() * scale);
-			context.waitTicks(3);
 			var pinnedLayout = context.computeOnClient(client -> element.getInteractivePreview().orElseThrow().getRecipeLayout());
+			var tooltipArea = context.computeOnClient(client -> overlay.createTooltipInputArea().area());
+			// Keep hovering the bookmark until the pinned tooltip can receive input at the slot.
+			// Its layout exists before the tooltip opens and positions the recipe.
+			context.waitFor(client -> tooltipArea.isMouseOver(pinnedLayout.getRect().getX() + 12, pinnedLayout.getRect().getY() + 12));
 			ScreenPosition point = context.computeOnClient(client -> new ScreenPosition(pinnedLayout.getRect().getX() + 12, pinnedLayout.getRect().getY() + 12));
 			context.getInput().setCursorPos(point.x() * scale, point.y() * scale);
-			int original = pinnedSlotCount(context, pinnedLayout, point);
+			context.runOnClient(client -> client.mouseHandler.handleAccumulatedMovement());
+			awaitPinnedSlotCount(context, pinnedLayout, point, 1);
 			context.getInput().scroll(-1, 0);
-			context.waitTicks(2);
-			int horizontal = pinnedSlotCount(context, pinnedLayout, point);
+			awaitPinnedSlotCount(context, pinnedLayout, point, 4);
 			context.getInput().scroll(1, 0);
-			context.waitTicks(2);
-			int restored = pinnedSlotCount(context, pinnedLayout, point);
+			awaitPinnedSlotCount(context, pinnedLayout, point, 1);
 			context.getInput().scroll(0, -1);
-			context.waitTicks(2);
-			int vertical = pinnedSlotCount(context, pinnedLayout, point);
-			check(original == 1 && horizontal == 4 && restored == 1 && vertical == 4,
-				"Pinned recipe widgets must receive both wheel axes: original=" + original + ", horizontal=" + horizontal + ", restored=" + restored + ", vertical=" + vertical);
+			awaitPinnedSlotCount(context, pinnedLayout, point, 4);
 		} finally {
 			context.getInput().releaseKey(InputConstants.KEY_LSHIFT);
 			context.runOnClient(client -> {
@@ -222,9 +221,11 @@ final class RecipeScrollGridClientTest {
 		}
 	}
 
-	private static int pinnedSlotCount(ClientGameTestContext context, IRecipeLayoutDrawable<?> layout, ScreenPosition point) {
-		return context.computeOnClient(client -> layout.getSlotUnderMouse(point.x(), point.y()).orElseThrow().slot()
-			.getDisplayedIngredient(VanillaTypes.ITEM_STACK).orElseThrow().getCount());
+	private static void awaitPinnedSlotCount(ClientGameTestContext context, IRecipeLayoutDrawable<?> layout, ScreenPosition point, int count) {
+		context.waitFor(client -> layout.getSlotUnderMouse(point.x(), point.y())
+			.flatMap(slot -> slot.slot().getDisplayedIngredient(VanillaTypes.ITEM_STACK))
+			.filter(stack -> stack.getCount() == count)
+			.isPresent());
 	}
 
 	private static UserInput press(double x, double y) {

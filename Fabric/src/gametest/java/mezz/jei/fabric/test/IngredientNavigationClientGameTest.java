@@ -33,7 +33,7 @@ public class IngredientNavigationClientGameTest implements FabricClientGameTest 
 				JeiFabricClientGameTestAssertions.assertJeiStartedWithSyncedRecipes(context);
 				List<Runnable> cleanup = new ArrayList<>();
 				try {
-					context.runOnClient(client -> {
+					InventoryScreen inventory = context.computeOnClient(client -> {
 						var configs = Internal.getClientConfigs();
 						var gridConfig = configs.getIngredientListConfig();
 						set(cleanup, gridConfig.navigationVisibility(), NavigationVisibility.AUTO_HIDE);
@@ -45,10 +45,16 @@ public class IngredientNavigationClientGameTest implements FabricClientGameTest 
 						var filter = Internal.getJeiRuntime().getIngredientFilter();
 						String originalFilter = filter.getFilterText();
 						cleanup.add(() -> filter.setFilterText(originalFilter));
+						filter.setFilterText("");
+						InventoryScreen screen = new InventoryScreen(Objects.requireNonNull(client.player));
+						client.gui.setScreen(screen);
+						return screen;
 					});
-					assertSearchUpdatesNavigation(context, IngredientGridNavigationMode.PAGED, false);
-					assertSearchUpdatesNavigation(context, IngredientGridNavigationMode.SCROLLING, false);
-					assertSearchUpdatesNavigation(context, IngredientGridNavigationMode.SCROLLING, true);
+					context.waitFor(client -> Internal.getJeiRuntime().getIngredientListOverlay().isListDisplayed());
+					RecipeBookExclusionClientGameTest.run(context, inventory);
+					assertSearchUpdatesNavigation(context, inventory, IngredientGridNavigationMode.PAGED, false);
+					assertSearchUpdatesNavigation(context, inventory, IngredientGridNavigationMode.SCROLLING, false);
+					assertSearchUpdatesNavigation(context, inventory, IngredientGridNavigationMode.SCROLLING, true);
 				} finally {
 					context.runOnClient(client -> {
 						client.gui.setScreen(null);
@@ -59,18 +65,12 @@ public class IngredientNavigationClientGameTest implements FabricClientGameTest 
 		});
 	}
 
-	private static void assertSearchUpdatesNavigation(ClientGameTestContext context, IngredientGridNavigationMode mode, boolean smoothScrolling) {
-		InventoryScreen inventory = context.computeOnClient(client -> {
-			client.gui.setScreen(null);
+	private static void assertSearchUpdatesNavigation(ClientGameTestContext context, InventoryScreen inventory, IngredientGridNavigationMode mode, boolean smoothScrolling) {
+		context.runOnClient(client -> {
 			var configs = Internal.getClientConfigs();
 			configs.getIngredientListConfig().navigationMode().set(mode);
 			configs.getClientConfig().smoothScrollingEnabled().set(smoothScrolling);
-			Internal.getJeiRuntime().getIngredientFilter().setFilterText("");
-			InventoryScreen screen = new InventoryScreen(Objects.requireNonNull(client.player));
-			client.gui.setScreen(screen);
-			return screen;
 		});
-		context.waitFor(client -> Internal.getJeiRuntime().getIngredientListOverlay().isListDisplayed());
 		assertNavigation(context, inventory, mode, true, "the unfiltered list");
 
 		context.runOnClient(client -> {
@@ -94,8 +94,7 @@ public class IngredientNavigationClientGameTest implements FabricClientGameTest 
 	}
 
 	private static void assertNavigation(ClientGameTestContext context, InventoryScreen inventory, IngredientGridNavigationMode mode, boolean expectedVisible, String operation) {
-		// Let the open inventory render the changed results before inspecting navigation bounds.
-		context.waitTicks(3);
+		ScreenRenderTracker.awaitNextFrame(context);
 		context.runOnClient(client -> {
 			if (client.gui.screen() != inventory) {
 				throw new AssertionError("Navigation must update without replacing the inventory screen");

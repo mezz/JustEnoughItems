@@ -209,6 +209,8 @@ fabricApi {
     }
 }
 
+// Fabric selects client GameTests by mod id. Input tests run against both key mapping backends.
+val gametestInputSourceSet = sourceSets.create("gametestInput")
 val gametestWithoutAmecsSourceSet = sourceSets.create("gametestWithoutAmecs") {
     runtimeClasspath += sourceSets.named("gametest").get().runtimeClasspath.filter {
         !it.name.startsWith("amecs-key-modifiers-") && !it.name.startsWith("amecs-key-mapping-matchers-")
@@ -216,6 +218,7 @@ val gametestWithoutAmecsSourceSet = sourceSets.create("gametestWithoutAmecs") {
 }
 
 dependencies {
+    "gametestRuntimeOnly"(gametestInputSourceSet.output)
     "gametestCompileOnly"(amecsDependency) { isTransitive = false }
     if (!providers.gradleProperty("amecsTestJar").isPresent) {
         "gametestRuntimeOnly"(amecsDependency) { isTransitive = false }
@@ -302,12 +305,15 @@ loom {
             val gameTestJunitReportFile = layout.buildDirectory.file("test-results/gameTest/TEST-fabric-game-tests.xml")
             systemProperties.put("fabric-api.gametest.report-file", gameTestJunitReportFile.get().asFile.absolutePath)
         }
+        named("clientGameTest") {
+            systemProperties.put("fabric.client.gametest.modid", "${modId}-test,${modId}-test-input")
+        }
         create("clientGameTestWithoutAmecs") {
             inherit(named("clientGameTest").get())
             displayName.set("Fabric Client GameTest Without AMECS")
             sourceSet.set(gametestWithoutAmecsSourceSet.name)
             runDirectory.set(clientGameTestWithoutAmecsRunDirectory.get().asFile)
-            systemProperties.put("fabric.client.gametest.modid", "${modId}-test")
+            systemProperties.put("fabric.client.gametest.modid", "${modId}-test-input")
             systemProperties.put("jei.test.variant", "without-amecs")
         }
     }
@@ -350,12 +356,24 @@ val writeClientGameTestWithoutAmecsOptions = registerWriteClientGameTestOptionsT
     clientGameTestWithoutAmecsRunDirectory
 )
 
+// A retained workspace must only report cases that ran in the current invocation of each variant.
+val clientReports = fileTree(layout.buildDirectory.dir("test-results"))
+val cleanClientGameTestReports = tasks.register<Delete>("cleanClientGameTestReports") {
+    delete(clientReports.matching {
+        include("fabric-client-*/TEST-*.xml")
+        exclude("fabric-client-*-without-amecs/**")
+    })
+}
+val cleanClientGameTestWithoutAmecsReports = tasks.register<Delete>("cleanClientGameTestWithoutAmecsReports") {
+    delete(clientReports.matching { include("fabric-client-*-without-amecs/TEST-*.xml") })
+}
+
 tasks.named("runClientGameTest") {
-    dependsOn(writeClientGameTestOptions)
+    dependsOn(writeClientGameTestOptions, cleanClientGameTestReports)
 }
 
 tasks.named("runClientGameTestWithoutAmecs") {
-    dependsOn(writeClientGameTestWithoutAmecsOptions)
+    dependsOn(writeClientGameTestWithoutAmecsOptions, cleanClientGameTestWithoutAmecsReports)
 }
 
 val debugClassesTask = tasks.named(debugSourceSet.classesTaskName)

@@ -294,13 +294,7 @@ final class ConfigScreenClientTest {
 
 	private static void click(ClientGameTestContext context, double x, double y) {
 		moveMouse(context, x, y);
-		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
-		try {
-			context.waitTick();
-		} finally {
-			context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
-		}
-		context.waitTick();
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 	}
 
 	private static ImmutableRect2i getAlignmentControlArea(ConfigEntryWidget<?> entry) {

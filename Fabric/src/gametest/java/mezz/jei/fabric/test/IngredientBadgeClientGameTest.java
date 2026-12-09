@@ -4,9 +4,7 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotDrawable;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.common.Internal;
 import mezz.jei.test.lib.JUnitXmlTestReporter;
-import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.state.gui.BlitRenderState;
@@ -23,15 +21,9 @@ import java.util.Set;
 
 /** Checks independent badge settings against recipe slot rendering in a loaded world. */
 @SuppressWarnings("UnstableApiUsage")
-public final class IngredientBadgeClientGameTest implements FabricClientGameTest {
-	@Override
-	public void runTest(ClientGameTestContext context) {
-		JUnitXmlTestReporter.runAndReport("fabric-client-rendering", "ingredientBadges", () -> {
-			try (TestSingleplayerContext ignored = context.worldBuilder().create()) {
-				JeiFabricClientGameTestAssertions.assertJeiStartedWithSyncedRecipes(context);
-				context.runOnClient(IngredientBadgeClientGameTest::checkBadges);
-			}
-		});
+final class IngredientBadgeClientGameTest {
+	static void run(ClientGameTestContext context) {
+		JUnitXmlTestReporter.runAndReport("fabric-client-rendering", "ingredientBadges", () -> context.runOnClient(IngredientBadgeClientGameTest::checkBadges));
 	}
 
 	private static void checkBadges(Minecraft client) {

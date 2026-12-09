@@ -49,13 +49,13 @@ final class RecipeTransferShortcutsClientTest {
 					RecipeIngredientRole.OUTPUT, VanillaTypes.ITEM_STACK, new ItemStack(Items.OAK_PLANKS));
 				gui().show(List.of(focus));
 			});
-			context.waitTicks(2);
+			context.waitForScreen(RecipesGui.class);
 			context.takeScreenshot("jei-recipe-transfer-shortcuts-" + expectedCount);
 
 			// Keep recipe shortcuts outside ingredient slots so ingredient actions retain their input.
 			move(context, context.computeOnClient(client -> findPoint(true)));
 			context.getInput().pressKey(InputConstants.KEY_P);
-			context.waitTicks(5);
+			JeiFabricClientGameTestAssertions.awaitServerInput(context, server);
 			server.runOnServer(minecraft -> check(craftingCount(minecraft.getPlayerList().getPlayers().getFirst().inventoryMenu) == 0,
 				"A recipe shortcut over an ingredient slot must not transfer ingredients"));
 			context.runOnClient(client -> check(client.gui.screen() == gui(), "The ingredient-slot shortcut must leave the recipe GUI open"));
@@ -105,7 +105,7 @@ final class RecipeTransferShortcutsClientTest {
 	private static void move(ClientGameTestContext context, Point point) {
 		int scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
 		context.getInput().setCursorPos(point.x() * scale, point.y() * scale);
-		context.waitTick();
+		context.runOnClient(client -> client.mouseHandler.handleAccumulatedMovement());
 	}
 
 	private static RecipesGui gui() {

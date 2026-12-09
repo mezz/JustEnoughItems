@@ -179,11 +179,9 @@ public class IngredientListVisibilityClientGameTest implements FabricClientGameT
 	}
 
 	private static void assertVisibility(ClientGameTestContext context, boolean visible) {
-		context.waitTicks(3);
-		context.runOnClient(client -> {
-			check(overlay().isListDisplayed() == visible, "Unexpected ingredient list visibility");
-			check(overlay().getVisibleIngredients(VanillaTypes.ITEM_STACK).isEmpty() != visible, "The visible ingredient API must reflect the overlay");
-		});
+		context.waitFor(client -> overlay().isListDisplayed() == visible);
+		context.runOnClient(client -> check(overlay().getVisibleIngredients(VanillaTypes.ITEM_STACK).isEmpty() != visible,
+			"The visible ingredient API must reflect the overlay"));
 	}
 
 	private static IngredientListOverlay overlay() {
@@ -200,10 +198,7 @@ public class IngredientListVisibilityClientGameTest implements FabricClientGameT
 
 	private static void click(ClientGameTestContext context, ImmutableRect2i area) {
 		hover(context, area);
-		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
-		context.waitTick();
-		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
-		context.waitTick();
+		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 	}
 
 	private static void hover(ClientGameTestContext context, ImmutableRect2i area) {

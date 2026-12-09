@@ -60,7 +60,7 @@ jobs:
           if command -v xvfb-run >/dev/null 2>&1; then
             # Keep client JVMs sequential even with the configuration cache enabled.
             xvfb-run --auto-servernum --server-args="-screen 0 1280x720x24" \
-              ./gradlew :Fabric:runClientGameTest :Fabric:runClientGameTestWithoutAmecs :NeoForge:runClientRecipeSyncTest --max-workers=1
+              ./gradlew :Fabric:runClientGameTest :Fabric:runClientGameTestWithoutAmecs :NeoForge:runClientRecipeSyncTest --continue --max-workers=1
           else
             echo "::error::xvfb-run is required for client GameTests."
             exit 1

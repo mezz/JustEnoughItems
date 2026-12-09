@@ -83,13 +83,16 @@ public class IngredientDecoratorClientGameTest implements IModPlugin, FabricClie
 		JUnitXmlTestReporter.runAndReport("fabric-client-gametest", getClass().getSimpleName(), () -> {
 			try (TestSingleplayerContext ignored = context.worldBuilder().create()) {
 				JeiFabricClientGameTestAssertions.assertJeiStartedWithSyncedRecipes(context);
+				IngredientBadgeClientGameTest.run(context);
 				boolean[] rendered = {false};
 				context.runOnClient(client -> {
 					var screen = new InventoryScreen(Objects.requireNonNull(client.player));
 					client.gui.setScreen(screen);
 					ScreenEvents.afterExtract(screen).register((s, graphics) -> {
-						checkRendering(graphics);
-						rendered[0] = true;
+						if (!rendered[0]) {
+							checkRendering(graphics);
+							rendered[0] = true;
+						}
 					});
 				});
 				context.waitFor(client -> rendered[0]);
