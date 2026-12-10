@@ -80,6 +80,11 @@ private fun Project.configureApiCompatibility() {
 	dependencies.add(apiCompatibilityChecker.name, "org.ow2.asm:asm-commons:$apiCompatibilityAsmVersion")
 	dependencies.add(apiCompatibilityChecker.name, "org.ow2.asm:asm-tree:$apiCompatibilityAsmVersion")
 
+	// Supply Minecraft to both sides so the checker can follow inherited types in JEI's API.
+	val minecraftJars = configurations.detachedConfiguration(
+		dependencies.project(mapOf("path" to ":Common", "configuration" to "minecraftJarElements"))
+	)
+
 	val apiCompatibilityModules = listOf(
 		ApiCompatibilityModule(":Common", "checkCommonApiCompatibility", "common-api", listOf(":Fabric", ":NeoForge")),
 		ApiCompatibilityModule(":Fabric", "checkFabricApiCompatibility", "fabric-api", listOf(":Fabric")),
@@ -154,6 +159,7 @@ private fun Project.configureApiCompatibility() {
 			inputs.property("apiCompatibilityBaselineVersion", apiCompatibilityBaselineVersion)
 
 			val checkerArguments = objects.newInstance(JarCompatibilityCheckerArgumentProvider::class.java)
+			checkerArguments.libraries.from(minecraftJars)
 			checkerArguments.baselineJar.from(resolveBaselineTask.flatMap { it.baselineJar })
 			checkerArguments.resolvedBaselineVersion.set(resolveBaselineTask.flatMap { it.resolvedVersionFile })
 			checkerArguments.inputJar.fileProvider(apiInputJar)
@@ -186,6 +192,7 @@ private fun Project.configureApiCompatibility() {
 				mainClass.set("net.neoforged.jarcompatibilitychecker.ConsoleTool")
 				inputs.property("apiCompatibilityBaselineVersion", apiCompatibilityBaselineVersion)
 				val checkerArguments = objects.newInstance(JarCompatibilityCheckerArgumentProvider::class.java)
+				checkerArguments.libraries.from(minecraftJars)
 				checkerArguments.baselineJar.from(resolveBaselineTask.flatMap { it.baselineJar })
 				checkerArguments.resolvedBaselineVersion.set(resolveBaselineTask.flatMap { it.resolvedVersionFile })
 				checkerArguments.inputJar.fileProvider(runtimeInputJars.getValue(runtimeProjectPath))
@@ -379,6 +386,9 @@ abstract class ResolveApiCompatibilityBaseline : DefaultTask() {
 
 abstract class JarCompatibilityCheckerArgumentProvider : CommandLineArgumentProvider {
 	@get:Classpath
+	abstract val libraries: ConfigurableFileCollection
+
+	@get:Classpath
 	abstract val baselineJar: ConfigurableFileCollection
 
 	@get:InputFile
@@ -400,7 +410,7 @@ abstract class JarCompatibilityCheckerArgumentProvider : CommandLineArgumentProv
 		inputJar.get().asFile.absolutePath,
 		"--output",
 		outputFile.get().asFile.absolutePath,
-	)
+	) + libraries.flatMap { listOf("--lib", it.absolutePath) }
 }
 
 private data class ApiCompatibilityModule(

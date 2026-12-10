@@ -55,6 +55,10 @@ loom {
     accessWidenerPath.set(isolatedProjectDirectory(":Fabric").file("src/main/resources/jei.accesswidener"))
 }
 
+configurations.consumable("minecraftJarElements") {
+    outgoing.artifacts(loom.namedMinecraftJars.elements)
+}
+
 afterEvaluate {
     configurations.named(apiSourceSet.compileClasspathConfigurationName) {
         extendsFrom(configurations.getByName("minecraftNamedCompile"))
