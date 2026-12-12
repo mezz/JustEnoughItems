@@ -133,6 +133,10 @@ public final class Config {
 		return values.centerSearchBarEnabled;
 	}
 
+	public static boolean isToastReflowEnabled() {
+		return values.toastReflowEnabled;
+	}
+
 	public static boolean isOptimizeMemoryUsage() {
 		return values.optimizeMemoryUsage;
 	}
@@ -339,6 +343,7 @@ public final class Config {
 
 		values.centerSearchBarEnabled = config.getBoolean(CATEGORY_ADVANCED, "centerSearchBarEnabled", defaultValues.centerSearchBarEnabled);
 		values.hideIngredientsWhenNotSearching = config.getBoolean(CATEGORY_ADVANCED, "hideIngredientsWhenNotSearching", defaultValues.hideIngredientsWhenNotSearching);
+		values.toastReflowEnabled = config.getBoolean(CATEGORY_ADVANCED, "toastReflowEnabled", defaultValues.toastReflowEnabled);
 
 		values.optimizeMemoryUsage = config.getBoolean(CATEGORY_ADVANCED, "optimizeMemoryUsage", defaultValues.optimizeMemoryUsage);
 
