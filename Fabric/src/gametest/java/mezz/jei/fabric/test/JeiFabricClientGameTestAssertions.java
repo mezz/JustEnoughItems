@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.recipe.v1.sync.ClientRecipeSynchronizedEvent;
 import net.fabricmc.fabric.impl.recipe.sync.SynchronizedRecipesImpl;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.RegistrySetBuilder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.AtlasIds;
@@ -18,7 +19,10 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeMap;
 
+import java.time.Duration;
 import java.util.List;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 @SuppressWarnings("UnstableApiUsage")
 final class JeiFabricClientGameTestAssertions {
@@ -103,6 +107,17 @@ final class JeiFabricClientGameTestAssertions {
 				Internal.getClientSyncedRecipes().values().isEmpty() &&
 				Internal.getJeiRuntime() != fallbackRuntime;
 		}, ClientGameTestContext.DEFAULT_TIMEOUT);
+	}
+
+	static void waitFor(ClientGameTestContext context, Predicate<Minecraft> condition, Duration timeout, Supplier<String> timeoutMessage) {
+		// Measure server and network deadlines in real time because waiting clients can advance every frame.
+		long deadline = System.nanoTime() + timeout.toNanos();
+		while (!context.computeOnClient(condition::test)) {
+			if (System.nanoTime() - deadline >= 0) {
+				throw new AssertionError(timeoutMessage.get());
+			}
+			context.waitTick();
+		}
 	}
 
 	/** Waits for the integrated server to process packets sent by the preceding client input. */

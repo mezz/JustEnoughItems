@@ -4,6 +4,9 @@
   "version": "1.0.0",
   "name": "JEI Fabric Tests",
   "environment": "*",
+  "mixins": [
+    { "config": "jei-fabric-client-tests.mixins.json", "environment": "client" }
+  ],
   "entrypoints": {
     "main": [
       "mezz.jei.fabric.test.NetherBiomeTestMod"

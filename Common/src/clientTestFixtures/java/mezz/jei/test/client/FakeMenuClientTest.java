@@ -1,6 +1,5 @@
 package mezz.jei.test.client;
 
-import com.mojang.logging.LogUtils;
 import mezz.jei.common.Internal;
 import mezz.jei.common.platform.Services;
 import mezz.jei.library.plugins.vanilla.anvil.AnvilHelper;
@@ -14,7 +13,6 @@ import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.gamerules.GameRules;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Objects;
@@ -28,19 +26,23 @@ public final class FakeMenuClientTest {
 	}
 
 	public static void run(Consumer<Consumer<Minecraft>> runOnClient, Consumer<Predicate<Minecraft>> waitFor) {
-		// The server ignores damage, including /kill, until the client reports that it has loaded.
 		waitFor.accept(client -> client.player != null && client.getConnection() != null && client.getConnection().hasClientLoaded());
 		AtomicReference<Player> oldPlayer = new AtomicReference<>();
 		AtomicReference<Object> runtime = new AtomicReference<>();
 		AtomicReference<Sample> expected = new AtomicReference<>();
 		runOnClient.accept(client -> {
-			var server = Objects.requireNonNull(client.getSingleplayerServer());
-			server.execute(() -> LogUtils.getLogger().info("Fake-menu regression: doImmediateRespawn={}", server.getGameRules().get(GameRules.IMMEDIATE_RESPAWN)));
 			runtime.set(Internal.getJeiRuntime());
 			expected.set(sample(client));
 			assertReusedAndEquivalent(expected.get(), sample(client));
 			oldPlayer.set(client.player);
-			Objects.requireNonNull(client.getConnection()).sendCommand("kill @s");
+			var server = Objects.requireNonNull(client.getSingleplayerServer());
+			var playerId = Objects.requireNonNull(client.player).getUUID();
+			server.execute(() -> {
+				// Start death on the server because spawn protection can discard damage from /kill.
+				var player = Objects.requireNonNull(server.getPlayerList().getPlayer(playerId));
+				player.setHealth(0.0F);
+				player.die(player.damageSources().genericKill());
+			});
 		});
 		waitFor.accept(client -> client.player != null && (client.player != oldPlayer.get() || client.player.isDeadOrDying()));
 		runOnClient.accept(client -> {

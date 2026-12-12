@@ -7,6 +7,8 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 
+import java.time.Duration;
+
 @SuppressWarnings("UnstableApiUsage")
 public class FakeMenuClientGameTest implements FabricClientGameTest {
 	@Override
@@ -17,7 +19,11 @@ public class FakeMenuClientGameTest implements FabricClientGameTest {
 				.adjustSettings(settings -> settings.setAllowCommands(true)).create()
 			) {
 				JeiFabricClientGameTestAssertions.assertJeiStartedWithSyncedRecipes(context);
-				FakeMenuClientTest.run(action -> context.runOnClient(action::accept), condition -> context.waitFor(condition, 60 * 20));
+				FakeMenuClientTest.run(
+					action -> context.runOnClient(action::accept),
+					condition -> JeiFabricClientGameTestAssertions.waitFor(context, condition, Duration.ofSeconds(60),
+						() -> "Timed out waiting for fake-menu player replacement")
+				);
 			}
 		});
 	}

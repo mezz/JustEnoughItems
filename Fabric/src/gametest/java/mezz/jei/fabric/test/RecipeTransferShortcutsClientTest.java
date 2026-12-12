@@ -63,9 +63,10 @@ final class RecipeTransferShortcutsClientTest {
 			move(context, context.computeOnClient(client -> findPoint(false)));
 			context.getInput().pressKey(InputConstants.KEY_P);
 			server.waitFor(minecraft -> craftingCount(minecraft.getPlayerList().getPlayers().getFirst().inventoryMenu) == expectedCount);
-			context.waitFor(client -> craftingCount(client.player.inventoryMenu) == expectedCount && client.gui.screen() instanceof InventoryScreen);
-			context.runOnClient(client -> check(client.player.getInventory().countItem(Items.OAK_LOG) == 4 - expectedCount,
-				"Recipe transfer must move the requested number of ingredients out of the inventory"));
+			// Minecraft sends the crafting and inventory slot updates separately.
+			context.waitFor(client -> client.gui.screen() instanceof InventoryScreen &&
+				craftingCount(client.player.inventoryMenu) == expectedCount &&
+				client.player.getInventory().countItem(Items.OAK_LOG) == 4 - expectedCount);
 		} finally {
 			context.runOnClient(client -> {
 				gui().onClose();

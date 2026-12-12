@@ -1,5 +1,6 @@
 package mezz.jei.neoforge.tests.client;
 
+import mezz.jei.test.client.ClientTickWait;
 import net.minecraft.client.Minecraft;
 
 import java.time.Duration;
@@ -64,7 +65,9 @@ final class ClientTestUtil {
 				if (awaitClientTask(condition::test, remaining)) {
 					return;
 				}
-				CLIENT_TICKS.awaitAdvanceInterruptibly(phase, deadline - System.nanoTime(), TimeUnit.NANOSECONDS);
+				try (var ignored = new ClientTickWait()) {
+					CLIENT_TICKS.awaitAdvanceInterruptibly(phase, deadline - System.nanoTime(), TimeUnit.NANOSECONDS);
+				}
 			}
 		} catch (TimeoutException e) {
 			throw new AssertionError(timeoutMessage.get(), e);

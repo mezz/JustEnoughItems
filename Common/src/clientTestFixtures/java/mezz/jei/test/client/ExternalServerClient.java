@@ -30,8 +30,7 @@ import java.util.function.Supplier;
  * Coordinates Minecraft client connections to disposable external test servers.
  */
 public final class ExternalServerClient {
-	public static final int EXTERNAL_SERVER_CLIENT_TIMEOUT_SECONDS = 60;
-	public static final int EXTERNAL_SERVER_CLIENT_TIMEOUT_TICKS = EXTERNAL_SERVER_CLIENT_TIMEOUT_SECONDS * SharedConstants.TICKS_PER_SECOND;
+	public static final Duration EXTERNAL_SERVER_CLIENT_TIMEOUT = Duration.ofSeconds(60);
 	private static final Duration SERVER_STATUS_PING_RETRY_INTERVAL = Duration.ofMillis(50L);
 
 	private ExternalServerClient() {

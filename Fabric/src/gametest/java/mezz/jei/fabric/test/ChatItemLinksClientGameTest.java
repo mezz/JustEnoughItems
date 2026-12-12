@@ -57,10 +57,11 @@ public class ChatItemLinksClientGameTest implements FabricClientGameTest {
 						bind(cleanup, "key.jei.showUses2", InputConstants.Type.MOUSE.getOrCreate(InputConstants.MOUSE_BUTTON_RIGHT));
 					});
 					assertSuggestCommand(context);
-					assertServerCommand(context, singleplayer.getServer());
 					assertHoverOnlyShortcuts(context);
 					assertJeiLink(context);
 					assertCancelledClicks(context);
+					// Run the command last because its chat feedback can move other links after we locate them.
+					assertServerCommand(context, singleplayer.getServer());
 				} finally {
 					context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
 					context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT);

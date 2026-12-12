@@ -8,7 +8,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
@@ -21,7 +20,6 @@ import java.util.function.Supplier;
  * Starts disposable vanilla or NeoForge dedicated servers for client recipe-sync tests.
  */
 final class NeoForgeExternalTestServer implements AutoCloseable {
-	private static final Duration EXTERNAL_SERVER_CLIENT_TIMEOUT = Duration.ofSeconds(ExternalServerClient.EXTERNAL_SERVER_CLIENT_TIMEOUT_SECONDS);
 	private static final ExternalServerClient.ClientAccess CLIENT_ACCESS = new ExternalServerClient.ClientAccess() {
 		@Override
 		public void run(Consumer<Minecraft> task) {
@@ -37,7 +35,7 @@ final class NeoForgeExternalTestServer implements AutoCloseable {
 		public void waitFor(Predicate<Minecraft> predicate, Supplier<String> timeoutMessage) {
 			ClientTestUtil.waitUntil(
 				predicate,
-				EXTERNAL_SERVER_CLIENT_TIMEOUT,
+				ExternalServerClient.EXTERNAL_SERVER_CLIENT_TIMEOUT,
 				timeoutMessage
 			);
 		}

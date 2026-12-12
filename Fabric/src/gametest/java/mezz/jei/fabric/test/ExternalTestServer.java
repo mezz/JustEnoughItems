@@ -75,11 +75,7 @@ final class ExternalTestServer implements AutoCloseable {
 
 			@Override
 			public void waitFor(Predicate<Minecraft> predicate, Supplier<String> timeoutMessage) {
-				try {
-					context.waitFor(predicate::test, ExternalServerClient.EXTERNAL_SERVER_CLIENT_TIMEOUT_TICKS);
-				} catch (AssertionError e) {
-					throw new AssertionError(timeoutMessage.get(), e);
-				}
+				JeiFabricClientGameTestAssertions.waitFor(context, predicate, ExternalServerClient.EXTERNAL_SERVER_CLIENT_TIMEOUT, timeoutMessage);
 			}
 		};
 	}

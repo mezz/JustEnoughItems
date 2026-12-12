@@ -1,5 +1,8 @@
 license="MIT"
 
+[[mixins]]
+config="jei-neoforge-client-tests.mixins.json"
+
 [[mods]]
 modId="jeiclienttests"
 displayName="Just Enough Items: Client Tests"
