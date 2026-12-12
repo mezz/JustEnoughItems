@@ -2,7 +2,6 @@ package mezz.jei.common.platform;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.datafixers.util.Either;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
@@ -22,8 +21,6 @@ import java.util.List;
 import java.util.Optional;
 
 public interface IPlatformRenderHelper {
-	Font getFontRenderer(Minecraft minecraft, ItemStack itemStack);
-
 	boolean shouldRender(MobEffectInstance potionEffect);
 
 	Optional<NativeImage> getMainImage(TextureAtlasSprite sprite);

@@ -30,6 +30,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -141,10 +142,12 @@ public class IngredientDecoratorClientGameTest implements IModPlugin, FabricClie
 			new RecipeButtonWidget(20, 20, () -> {}).setIcon(drawable).drawWidget(graphics, 0, 0);
 			assertDecorations(ingredient.getIngredient(), IIngredientRenderContext.ICON, 0, 0);
 
-			var sortingValues = new SortingOrderConfigValues(runtime);
-			sortingValues.getIngredientTypeSortOrderValueIcon(ItemStack.class.getName()).orElseThrow()
-				.draw(graphics, new Rect2i(80, 40, 16, 16));
-			assertDecorations(new ItemStack(Items.DIAMOND_PICKAXE), IIngredientRenderContext.ICON, 80, 40);
+			if (FabricLoader.getInstance().isModLoaded("mezz_config_gui")) {
+				var sortingValues = new SortingOrderConfigValues(runtime);
+				sortingValues.getIngredientTypeSortOrderValueIcon(ItemStack.class.getName()).orElseThrow()
+					.draw(graphics, new Rect2i(80, 40, 16, 16));
+				assertDecorations(new ItemStack(Items.DIAMOND_PICKAXE), IIngredientRenderContext.ICON, 80, 40);
+			}
 
 			for (boolean overlay : List.of(false, true)) {
 				var decorationSlot = guiHelper.createRecipeSlotDrawable(RecipeIngredientRole.INPUT, acceptor -> {

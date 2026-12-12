@@ -27,7 +27,6 @@ import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.ClientHooks;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.IClientMobEffectExtensions;
 import net.neoforged.neoforge.common.Tags;
 import org.jspecify.annotations.Nullable;
@@ -36,16 +35,6 @@ import java.util.List;
 import java.util.Optional;
 
 public class RenderHelper implements IPlatformRenderHelper {
-	@Override
-	public Font getFontRenderer(Minecraft minecraft, ItemStack itemStack) {
-		IClientItemExtensions renderProperties = IClientItemExtensions.of(itemStack);
-		Font fontRenderer = renderProperties.getFont(itemStack, IClientItemExtensions.FontContext.TOOLTIP);
-		if (fontRenderer != null) {
-			return fontRenderer;
-		}
-		return minecraft.font;
-	}
-
 	@Override
 	public boolean shouldRender(MobEffectInstance potionEffect) {
 		IClientMobEffectExtensions effectRenderer = IClientMobEffectExtensions.of(potionEffect);

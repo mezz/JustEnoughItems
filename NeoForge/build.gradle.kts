@@ -362,6 +362,7 @@ val copyClientRecipeSyncTestFmlConfigTasks = clientRecipeSyncRuns.associate { (r
 
 val writeClientRecipeSyncTestOptionsTasks = clientRecipeSyncRuns.associate { (runName, _) ->
 	runName to tasks.register<Copy>("write${capitalizedRunName(runName)}Options") {
+		doNotTrackState("The client resource test disables the startup pack and saves options.txt during the run.")
 		from(layout.projectDirectory.file("src/clientGameTest/templates/options.txt"))
 		into(clientRecipeSyncTestGameDirectory(runName))
 	}

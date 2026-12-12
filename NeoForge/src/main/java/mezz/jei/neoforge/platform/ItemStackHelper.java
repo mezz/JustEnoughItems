@@ -5,10 +5,8 @@ import mezz.jei.common.platform.IPlatformItemStackHelper;
 import mezz.jei.common.util.ClientCookingFuelRegistryProvider;
 import mezz.jei.common.util.ErrorUtil;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.core.Holder;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
@@ -84,13 +82,7 @@ public class ItemStackHelper implements IPlatformItemStackHelper {
 
 	@Override
 	public Optional<String> getCreatorModId(ItemStack stack) {
-		Minecraft minecraft = Minecraft.getInstance();
-		ClientLevel level = minecraft.level;
-		assert level != null;
-		RegistryAccess registryAccess = level.registryAccess();
-		Item item = stack.getItem();
-		String creatorModId = item.getCreatorModId(registryAccess, stack);
-		return Optional.ofNullable(creatorModId);
+		return Optional.of(stack.getCreatorModId());
 	}
 
 	@Override

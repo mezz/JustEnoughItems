@@ -35,11 +35,6 @@ import java.util.stream.Stream;
 
 public class RenderHelper implements IPlatformRenderHelper {
 	@Override
-	public Font getFontRenderer(Minecraft minecraft, ItemStack itemStack) {
-		return minecraft.font;
-	}
-
-	@Override
 	public boolean shouldRender(MobEffectInstance potionEffect) {
 		return true;
 	}
