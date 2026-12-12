@@ -3,6 +3,12 @@
   "minVersion": "0.8",
   "package": "mezz.jei.test.client.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["ClientTickTimerMixin"],
+  "client": [
+    "BackgroundWindowMixin",
+    "ClientTickTimerMixin",
+    "EarlyWindowHandoffMixin",
+    "TestInputConstantsMixin",
+    "TestMouseHandlerMixin"
+  ],
   "injectors": { "defaultRequire": 1 }
 }

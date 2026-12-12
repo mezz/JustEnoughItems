@@ -307,6 +307,9 @@ loom {
         }
         named("clientGameTest") {
             programArguments.add("--offlineDeveloperMode")
+            environmentVars.put("SDL_MAC_BACKGROUND_APP", "1")
+            environmentVars.put("SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0")
+            environmentVars.put("SDL_WINDOW_ACTIVATE_WHEN_RAISED", "0")
             systemProperties.put("fabric.client.gametest.modid", "${modId}-test,${modId}-test-input")
         }
         create("clientGameTestWithoutAmecs") {

@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import mezz.jei.common.Internal;
 import mezz.jei.gui.input.GuiTextFieldFilter;
 import mezz.jei.gui.overlay.IngredientListOverlay;
+import mezz.jei.test.client.BackgroundWindowTest;
 import mezz.jei.test.client.ImeTextInputTestUtil;
 import mezz.jei.test.client.PreeditBlockingContainerScreen;
 import mezz.jei.test.client.ReflectionUtil;
@@ -45,6 +46,7 @@ public final class JeiNeoForgeClientTextInputTests {
 
 	private static void assertImeInputRoutedToSearchField() {
 		ClientTestUtil.runOnClient(client -> {
+			BackgroundWindowTest.assertDesktopInputReleased(client);
 			if (client.player == null) {
 				throw new AssertionError("Expected a client player for the text input test.");
 			}

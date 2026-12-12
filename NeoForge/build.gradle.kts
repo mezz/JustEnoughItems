@@ -289,6 +289,9 @@ neoForge {
 				sourceSet = sourceSets.named("clientGameTest")
 				loadedMods.add(mods.named("jeiclienttests"))
 				programArguments.addAll("--offlineDeveloperMode", "--username", "JeiClientTest")
+				environment("SDL_MAC_BACKGROUND_APP", "1")
+				environment("SDL_WINDOW_ACTIVATE_WHEN_SHOWN", "0")
+				environment("SDL_WINDOW_ACTIVATE_WHEN_RAISED", "0")
 				systemProperty(clientRecipeSyncTestProperty, testCase)
 				logLevel = Level.INFO
 			}
