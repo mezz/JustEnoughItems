@@ -3,13 +3,14 @@ package mezz.jei.neoforge.tests.client;
 import net.minecraft.client.Minecraft;
 
 import java.time.Duration;
-import java.time.Instant;
-import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.Phaser;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
@@ -17,6 +18,8 @@ import java.util.function.Supplier;
  */
 final class ClientTestUtil {
 	private static final Duration CLIENT_TASK_TIMEOUT = Duration.ofSeconds(10);
+	// Register only the client so signaling a tick never waits for the test worker.
+	private static final Phaser CLIENT_TICKS = new Phaser(1);
 
 	private ClientTestUtil() {
 
@@ -38,45 +41,60 @@ final class ClientTestUtil {
 	}
 
 	public static <T> T computeOnClient(Function<Minecraft, T> task, Duration timeout) {
-		Minecraft minecraft = Minecraft.getInstance();
-		CompletableFuture<T> future = new CompletableFuture<>();
-		minecraft.execute(() -> {
-			try {
-				future.complete(task.apply(minecraft));
-			} catch (Throwable t) {
-				future.completeExceptionally(t);
-			}
-		});
-
 		try {
-			return future.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+			return awaitClientTask(task, timeout.toNanos());
 		} catch (TimeoutException e) {
 			throw new AssertionError("Timed out waiting for Minecraft client task", e);
-		} catch (InterruptedException e) {
-			Thread.currentThread().interrupt();
-			throw new AssertionError("Interrupted while waiting for Minecraft client task", e);
-		} catch (Exception e) {
-			throw new AssertionError("Minecraft client task failed", e);
 		}
 	}
 
-	public static void waitUntil(BooleanSupplier condition, Duration timeout, Supplier<String> timeoutMessage) {
-		Instant deadline = Instant.now().plus(timeout);
-		while (Instant.now().isBefore(deadline)) {
-			if (condition.getAsBoolean()) {
-				return;
+	static void onClientTick() {
+		CLIENT_TICKS.arrive();
+	}
+
+	public static void waitUntil(Predicate<Minecraft> condition, Duration timeout, Supplier<String> timeoutMessage) {
+		if (Minecraft.getInstance().isSameThread()) {
+			throw new IllegalStateException("Wait for client ticks from the test worker so the client can advance.");
+		}
+		long deadline = System.nanoTime() + timeout.toNanos();
+		try {
+			for (long remaining = timeout.toNanos(); remaining > 0; remaining = deadline - System.nanoTime()) {
+				// Observe the phase first so a tick between sampling the condition and waiting can wake us.
+				int phase = CLIENT_TICKS.getPhase();
+				if (awaitClientTask(condition::test, remaining)) {
+					return;
+				}
+				CLIENT_TICKS.awaitAdvanceInterruptibly(phase, deadline - System.nanoTime(), TimeUnit.NANOSECONDS);
 			}
-			sleep();
+		} catch (TimeoutException e) {
+			throw new AssertionError(timeoutMessage.get(), e);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			throw new AssertionError("Interrupted while waiting for client test condition", e);
 		}
 		throw new AssertionError(timeoutMessage.get());
 	}
 
-	private static void sleep() {
+	private static <T> T awaitClientTask(Function<Minecraft, T> task, long timeoutNanos) throws TimeoutException {
+		Minecraft minecraft = Minecraft.getInstance();
+		FutureTask<T> future = new FutureTask<>(() -> task.apply(minecraft));
+		minecraft.execute(future);
 		try {
-			Thread.sleep(50L);
+			return future.get(timeoutNanos, TimeUnit.NANOSECONDS);
+		} catch (ExecutionException e) {
+			if (e.getCause() instanceof Error error) {
+				throw error;
+			}
+			if (e.getCause() instanceof RuntimeException exception) {
+				throw exception;
+			}
+			throw new AssertionError("Minecraft client task failed", e.getCause());
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
-			throw new AssertionError("Interrupted while waiting for client test condition", e);
+			throw new AssertionError("Interrupted while waiting for Minecraft client task", e);
+		} finally {
+			// Cancel queued work so a timed-out action cannot change the next test's state.
+			future.cancel(false);
 		}
 	}
 }

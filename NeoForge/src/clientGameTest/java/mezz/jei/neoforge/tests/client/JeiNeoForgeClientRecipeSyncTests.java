@@ -61,6 +61,7 @@ public final class JeiNeoForgeClientRecipeSyncTests {
 	}
 
 	private static void onClientTick(ClientTickEvent.Post event) {
+		ClientTestUtil.onClientTick();
 		if (STARTED.compareAndSet(false, true)) {
 			Thread thread = new Thread(JeiNeoForgeClientRecipeSyncTests::runTests, "JEI NeoForge Client Recipe Sync Tests");
 			thread.setDaemon(false);
@@ -119,12 +120,12 @@ public final class JeiNeoForgeClientRecipeSyncTests {
 
 	private static void assertSyncedRecipesFromSingleplayer() {
 		ClientTestUtil.waitUntil(
-			() -> ClientTestUtil.computeOnClient(client -> hasJeiRuntime() &&
+			client -> hasJeiRuntime() &&
 				client.hasSingleplayerServer() &&
 				Internal.hasClientSyncedRecipes() &&
 				hasVanillaRecipes(Internal.getClientSyncedRecipes()) &&
 				Internal.getServerConnection().isJeiOnServer() &&
-				Internal.getServerConnection().isSameModLoader()),
+				Internal.getServerConnection().isSameModLoader(),
 			ASSERTION_TIMEOUT,
 			() -> "Expected JEI to detect the integrated NeoForge server with JEI, and use synced recipes. " + describeRecipeState()
 		);
@@ -132,11 +133,11 @@ public final class JeiNeoForgeClientRecipeSyncTests {
 
 	private static void assertSyncedRecipesFromJeiServer() {
 		ClientTestUtil.waitUntil(
-			() -> ClientTestUtil.computeOnClient(client -> hasJeiRuntime() &&
+			client -> hasJeiRuntime() &&
 				Internal.hasClientSyncedRecipes() &&
 				hasVanillaRecipes(Internal.getClientSyncedRecipes()) &&
 				Internal.getServerConnection().isJeiOnServer() &&
-				Internal.getServerConnection().isSameModLoader()),
+				Internal.getServerConnection().isSameModLoader(),
 			ASSERTION_TIMEOUT,
 			() -> "Expected JEI to detect a server with the client's mod loader and JEI, and use synced recipes. " + describeRecipeState()
 		);
@@ -144,11 +145,11 @@ public final class JeiNeoForgeClientRecipeSyncTests {
 
 	private static void assertFallbackRecipesFromVanillaServer() {
 		ClientTestUtil.waitUntil(
-			() -> ClientTestUtil.computeOnClient(client -> hasJeiRuntime() &&
+			client -> hasJeiRuntime() &&
 				!Internal.hasClientSyncedRecipes() &&
 				hasVanillaRecipes(Internal.getClientSyncedRecipes()) &&
 				!Internal.getServerConnection().isJeiOnServer() &&
-				!Internal.getServerConnection().isSameModLoader()),
+				!Internal.getServerConnection().isSameModLoader(),
 			ASSERTION_TIMEOUT,
 			() -> "Expected JEI to detect a server without the client's mod loader and use fallback vanilla recipes. " + describeRecipeState()
 		);
@@ -156,11 +157,11 @@ public final class JeiNeoForgeClientRecipeSyncTests {
 
 	private static void assertFallbackRecipesFromServerWithoutJei() {
 		ClientTestUtil.waitUntil(
-			() -> ClientTestUtil.computeOnClient(client -> hasJeiRuntime() &&
+			client -> hasJeiRuntime() &&
 				!Internal.hasClientSyncedRecipes() &&
 				hasVanillaRecipes(Internal.getClientSyncedRecipes()) &&
 				!Internal.getServerConnection().isJeiOnServer() &&
-				Internal.getServerConnection().isSameModLoader()),
+				Internal.getServerConnection().isSameModLoader(),
 			ASSERTION_TIMEOUT,
 			() -> "Expected JEI to detect a server with the client's mod loader but without JEI and use fallback vanilla recipes. " + describeRecipeState()
 		);
@@ -189,9 +190,9 @@ public final class JeiNeoForgeClientRecipeSyncTests {
 			new RecipesReceivedEvent(Set.<RecipeType<?>>of(RecipeType.CRAFTING), updatedRecipes)
 		));
 		ClientTestUtil.waitUntil(
-			() -> ClientTestUtil.computeOnClient(client -> Internal.hasClientSyncedRecipes() &&
+			client -> Internal.hasClientSyncedRecipes() &&
 				Internal.getClientSyncedRecipes().byKey(CRAFTING_TABLE_RECIPE_KEY) == null &&
-				Internal.getJeiRuntime() != initialRuntime),
+				Internal.getJeiRuntime() != initialRuntime,
 			ASSERTION_TIMEOUT,
 			() -> "Expected JEI to replace synced recipes after an update on the same connection. " + describeRecipeState()
 		);
@@ -201,9 +202,9 @@ public final class JeiNeoForgeClientRecipeSyncTests {
 			new RecipesReceivedEvent(Set.of(), RecipeMap.EMPTY)
 		));
 		ClientTestUtil.waitUntil(
-			() -> ClientTestUtil.computeOnClient(client -> Internal.hasClientFallbackRecipes() &&
+			client -> Internal.hasClientFallbackRecipes() &&
 				Internal.getClientSyncedRecipes().byKey(CRAFTING_TABLE_RECIPE_KEY) != null &&
-				Internal.getJeiRuntime() != updatedRuntime),
+				Internal.getJeiRuntime() != updatedRuntime,
 			ASSERTION_TIMEOUT,
 			() -> "Expected JEI to clear synced recipes after an empty update on the same connection. " + describeRecipeState()
 		);
@@ -213,9 +214,9 @@ public final class JeiNeoForgeClientRecipeSyncTests {
 			new RecipesReceivedEvent(Set.<RecipeType<?>>of(RecipeType.CRAFTING), RecipeMap.EMPTY)
 		));
 		ClientTestUtil.waitUntil(
-			() -> ClientTestUtil.computeOnClient(client -> Internal.hasClientSyncedRecipes() &&
+			client -> Internal.hasClientSyncedRecipes() &&
 				Internal.getClientSyncedRecipes().values().isEmpty() &&
-				Internal.getJeiRuntime() != fallbackRuntime),
+				Internal.getJeiRuntime() != fallbackRuntime,
 			ASSERTION_TIMEOUT,
 			() -> "Expected JEI to preserve an explicitly synchronized empty recipe map. " + describeRecipeState()
 		);
@@ -229,7 +230,7 @@ public final class JeiNeoForgeClientRecipeSyncTests {
 
 	private static void assertJeiClientStateCleared(String name) {
 		ClientTestUtil.waitUntil(
-			() -> ClientTestUtil.computeOnClient(client -> {
+			client -> {
 				return !hasJeiRuntime() &&
 					!Internal.hasClientRecipes() &&
 					!Internal.hasClientSyncedRecipes() &&
@@ -237,7 +238,7 @@ public final class JeiNeoForgeClientRecipeSyncTests {
 					Internal.getClientSyncedRecipes().values().isEmpty() &&
 					!Internal.getServerConnection().isJeiOnServer() &&
 					!Internal.getServerConnection().isSameModLoader();
-			}),
+			},
 			ASSERTION_TIMEOUT,
 			() -> "Expected JEI client state to be cleared after disconnecting from " + name + ". " + describeJeiClientState()
 		);
@@ -335,7 +336,7 @@ public final class JeiNeoForgeClientRecipeSyncTests {
 					assertSyncedRecipesFromSingleplayer();
 					JeiNeoForgeClientTextInputTests.run();
 					FakeMenuClientTest.run(ClientTestUtil::runOnClient, condition -> ClientTestUtil.waitUntil(
-						() -> ClientTestUtil.computeOnClient(condition::test), ASSERTION_TIMEOUT, () -> "Timed out waiting for fake-menu player replacement"
+						condition, ASSERTION_TIMEOUT, () -> "Timed out waiting for fake-menu player replacement"
 					));
 				});
 			}
@@ -429,7 +430,7 @@ public final class JeiNeoForgeClientRecipeSyncTests {
 					.createFreshLevel(levelId, levelSettings, WorldOptions.testWorldWithRandomSeed(), WorldPresets::createTestWorldDimensions, new TitleScreen());
 			}, WORLD_LOAD_TIMEOUT);
 			ClientTestUtil.waitUntil(
-				() -> ClientTestUtil.computeOnClient(client -> client.level != null && client.hasSingleplayerServer()),
+				client -> client.level != null && client.hasSingleplayerServer(),
 				ASSERTION_TIMEOUT,
 				() -> "Timed out creating integrated server world: " + levelId
 			);
@@ -445,7 +446,7 @@ public final class JeiNeoForgeClientRecipeSyncTests {
 				}
 			}, WORLD_LOAD_TIMEOUT);
 			ClientTestUtil.waitUntil(
-				() -> ClientTestUtil.computeOnClient(client -> client.level == null && !client.hasSingleplayerServer()),
+				client -> client.level == null && !client.hasSingleplayerServer(),
 				ASSERTION_TIMEOUT,
 				() -> "Timed out disconnecting from integrated server world: " + levelId
 			);

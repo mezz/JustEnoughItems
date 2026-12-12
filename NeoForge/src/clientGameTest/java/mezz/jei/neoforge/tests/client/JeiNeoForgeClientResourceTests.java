@@ -46,7 +46,7 @@ public final class JeiNeoForgeClientResourceTests {
 				ClientTestUtil.runOnClient(JeiNeoForgeClientResourceTests::assertStartupResourcePackResourcesAreLoaded);
 				ClientTestUtil.runOnClient(JeiNeoForgeClientResourceTests::disableClientTestResourcePack);
 				ClientTestUtil.waitUntil(
-					() -> ClientTestUtil.computeOnClient(JeiNeoForgeClientResourceTests::hasReloadedDefaultTestSprite),
+					JeiNeoForgeClientResourceTests::hasReloadedDefaultTestSprite,
 					RESOURCE_RELOAD_TIMEOUT,
 					() -> "Timed out waiting for JEI's default config-button sprite after disabling the client startup resource pack."
 				);

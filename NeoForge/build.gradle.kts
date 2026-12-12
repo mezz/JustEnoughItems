@@ -288,7 +288,7 @@ neoForge {
 				gameDirectory = clientRecipeSyncTestGameDirectory(runName).asFile
 				sourceSet = sourceSets.named("clientGameTest")
 				loadedMods.add(mods.named("jeiclienttests"))
-				programArguments.addAll("--username", "JeiClientTest")
+				programArguments.addAll("--offlineDeveloperMode", "--username", "JeiClientTest")
 				systemProperty(clientRecipeSyncTestProperty, testCase)
 				logLevel = Level.INFO
 			}

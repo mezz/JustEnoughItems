@@ -306,6 +306,7 @@ loom {
             systemProperties.put("fabric-api.gametest.report-file", gameTestJunitReportFile.get().asFile.absolutePath)
         }
         named("clientGameTest") {
+            programArguments.add("--offlineDeveloperMode")
             systemProperties.put("fabric.client.gametest.modid", "${modId}-test,${modId}-test-input")
         }
         create("clientGameTestWithoutAmecs") {

@@ -114,7 +114,7 @@ final class JeiNeoForgeInspectionTests {
 			}
 			runtime.getGuiRuntime().getIngredientFilter().setFilterText("inspection_no_matching_ingredient_7fd692");
 		});
-		ClientTestUtil.waitUntil(() -> ClientTestUtil.computeOnClient(client -> InspectionTestPlugin.runtime.getGuiRuntime().getIngredientFilter().getFilteredIngredients(VanillaTypes.ITEM_STACK).isEmpty()),
+		ClientTestUtil.waitUntil(client -> InspectionTestPlugin.runtime.getGuiRuntime().getIngredientFilter().getFilteredIngredients(VanillaTypes.ITEM_STACK).isEmpty(),
 			TIMEOUT, () -> "Expected an empty search result");
 		ClientTestUtil.runOnClient(client -> {
 			IJeiRuntime runtime = InspectionTestPlugin.runtime;
@@ -197,7 +197,7 @@ final class JeiNeoForgeInspectionTests {
 				"Transfer without the recipe view must complete and preserve the current screen");
 			client.gui.setScreen(null);
 		});
-		ClientTestUtil.waitUntil(() -> ClientTestUtil.computeOnClient(client -> !InspectionTestPlugin.runtime.getGuiRuntime().getIngredientListOverlay().isListDisplayed()),
+		ClientTestUtil.waitUntil(client -> !InspectionTestPlugin.runtime.getGuiRuntime().getIngredientListOverlay().isListDisplayed(),
 			TIMEOUT, () -> "Closed inventory must hide overlay");
 		ClientTestUtil.runOnClient(client -> {
 			var overlay = InspectionTestPlugin.runtime.getGuiRuntime().getIngredientListOverlay();
@@ -273,7 +273,7 @@ final class JeiNeoForgeInspectionTests {
 		ClientTestUtil.runOnClient(client -> NeoForge.EVENT_BUS.post(
 			new RecipesReceivedEvent(Set.<RecipeType<?>>of(RecipeType.CRAFTING), Internal.getClientSyncedRecipes())
 		));
-		ClientTestUtil.waitUntil(() -> ClientTestUtil.computeOnClient(client -> InspectionTestPlugin.runtime != null && InspectionTestPlugin.runtime != oldRuntime),
+		ClientTestUtil.waitUntil(client -> InspectionTestPlugin.runtime != null && InspectionTestPlugin.runtime != oldRuntime,
 			TIMEOUT, () -> "Recipe reload must replace the runtime");
 	}
 
@@ -392,7 +392,7 @@ final class JeiNeoForgeInspectionTests {
 	}
 
 	private static void waitForOverlay() {
-		ClientTestUtil.waitUntil(() -> ClientTestUtil.computeOnClient(client -> InspectionTestPlugin.runtime.getGuiRuntime().getIngredientListOverlay().isListDisplayed()),
+		ClientTestUtil.waitUntil(client -> InspectionTestPlugin.runtime.getGuiRuntime().getIngredientListOverlay().isListDisplayed(),
 			TIMEOUT, () -> "Expected ingredient overlay on inventory screen");
 	}
 
@@ -424,7 +424,7 @@ final class JeiNeoForgeInspectionTests {
 			player.getInventory().setItem(9, new ItemStack(Items.OAK_LOG, 16));
 			player.inventoryMenu.broadcastChanges();
 		});
-		ClientTestUtil.waitUntil(() -> ClientTestUtil.computeOnClient(client -> countLogs(client.player.getInventory()) == 16 && craftingLogCount(client.player.inventoryMenu) == 0),
+		ClientTestUtil.waitUntil(client -> countLogs(client.player.getInventory()) == 16 && craftingLogCount(client.player.inventoryMenu) == 0,
 			TIMEOUT, () -> "Expected server-synchronized oak logs before recipe transfer");
 		int completedBefore = ClientTestUtil.computeOnClient(client -> InspectionTestPlugin.vanillaCompletions);
 		List<RecipeTransferResult> directResults = new ArrayList<>();
@@ -470,11 +470,11 @@ final class JeiNeoForgeInspectionTests {
 			expectedCompletions = completedBefore + 1;
 			expectedDirectResults = List.of();
 		}
-		ClientTestUtil.waitUntil(() -> ClientTestUtil.computeOnClient(client -> InspectionTestPlugin.vanillaCompletions == expectedCompletions &&
+		ClientTestUtil.waitUntil(client -> InspectionTestPlugin.vanillaCompletions == expectedCompletions &&
 			directResults.equals(expectedDirectResults) &&
 			craftingLogCount(client.player.inventoryMenu) == expectedGridCount &&
 			countLogs(client.player.getInventory()) == 16 - expectedGridCount &&
-			client.player.inventoryMenu.getSlot(0).getItem().is(Items.OAK_PLANKS)),
+			client.player.inventoryMenu.getSlot(0).getItem().is(Items.OAK_PLANKS),
 			TIMEOUT, () -> "Expected transfer server acknowledgment and synchronized crafting ingredients (max=" + max + ", direct=" + direct + ")");
 		runOnServer(player -> {
 			check(craftingLogCount(player.inventoryMenu) == expectedGridCount, "Server crafting grid after recipe transfer");
