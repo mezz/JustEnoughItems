@@ -29,6 +29,6 @@ final class ScreenRenderTracker {
 			int previous = tracker.frame;
 			return ignored -> tracker.frame != previous;
 		});
-		context.waitFor(rendered);
+		JeiFabricClientGameTestAssertions.waitForAsync(context, rendered, "The screen did not extract another frame");
 	}
 }

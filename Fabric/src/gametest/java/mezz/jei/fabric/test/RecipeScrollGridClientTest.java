@@ -199,7 +199,8 @@ final class RecipeScrollGridClientTest {
 			var tooltipArea = context.computeOnClient(client -> overlay.createTooltipInputArea().area());
 			// Keep hovering the bookmark until the pinned tooltip can receive input at the slot.
 			// Its layout exists before the tooltip opens and positions the recipe.
-			context.waitFor(client -> tooltipArea.isMouseOver(pinnedLayout.getRect().getX() + 12, pinnedLayout.getRect().getY() + 12));
+			JeiFabricClientGameTestAssertions.waitForAsync(context, client -> tooltipArea.isMouseOver(pinnedLayout.getRect().getX() + 12, pinnedLayout.getRect().getY() + 12),
+				"The pinned recipe tooltip did not appear over the slot");
 			ScreenPosition point = context.computeOnClient(client -> new ScreenPosition(pinnedLayout.getRect().getX() + 12, pinnedLayout.getRect().getY() + 12));
 			context.getInput().setCursorPos(point.x() * scale, point.y() * scale);
 			context.runOnClient(client -> client.mouseHandler.handleAccumulatedMovement());

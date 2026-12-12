@@ -18,6 +18,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.navigation.ScreenPosition;
 import net.minecraft.client.gui.screens.ChatScreen;
@@ -36,6 +37,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /** Exercises chat click events and JEI shortcuts through Minecraft's input callbacks (#4599). */
 @SuppressWarnings("UnstableApiUsage")
@@ -82,7 +85,8 @@ public class ChatItemLinksClientGameTest implements FabricClientGameTest {
 		// Send the component over the server connection, as a server plugin would.
 		server.runOnServer(minecraft -> minecraft.getPlayerList().broadcastSystemMessage(Component.literal("Server item link").setStyle(style), false));
 		context.runOnClient(client -> client.gui.setScreen(new ChatScreen("", false)));
-		move(context, findPoint(context, style));
+		move(context, findPoint(style, condition -> JeiFabricClientGameTestAssertions.waitForAsync(context, condition,
+			"Client did not receive the server chat link")));
 		click(context);
 		context.waitForScreen(ConfirmScreen.class);
 		ScreenPosition runButton = context.computeOnClient(client -> Objects.requireNonNull(client.gui.screen()).children().stream()
@@ -93,12 +97,12 @@ public class ChatItemLinksClientGameTest implements FabricClientGameTest {
 			.findFirst().orElseThrow(() -> new AssertionError("Expected the server command confirmation button")));
 		move(context, runButton);
 		click(context);
-		server.waitFor(minecraft -> {
+		JeiFabricClientGameTestAssertions.waitForAsync(context, server, minecraft -> {
 			var scoreboard = minecraft.getScoreboard();
 			var objective = Objects.requireNonNull(scoreboard.getObjective("jei4599"));
 			var score = scoreboard.getPlayerScoreInfo(ScoreHolder.forNameOnly("jei4599"), objective);
 			return score != null && score.value() == 1;
-		});
+		}, "Server did not execute the confirmed chat command");
 	}
 
 	private static void assertSuggestCommand(ClientGameTestContext context) {
@@ -209,8 +213,12 @@ public class ChatItemLinksClientGameTest implements FabricClientGameTest {
 	}
 
 	private static ScreenPosition findPoint(ClientGameTestContext context, Style style) {
+		return findPoint(style, context::waitFor);
+	}
+
+	private static ScreenPosition findPoint(Style style, Consumer<Predicate<Minecraft>> waitFor) {
 		var point = new AtomicReference<ScreenPosition>();
-		context.waitFor(client -> {
+		waitFor.accept(client -> {
 			for (int y = client.getWindow().getGuiScaledHeight() - 35; y > 20; y--) {
 				var text = JeiChatItemLinkHover.getHoveredText(client.gui.screen(), 8, y);
 				if (text.isPresent() && text.get().style().equals(style)) {

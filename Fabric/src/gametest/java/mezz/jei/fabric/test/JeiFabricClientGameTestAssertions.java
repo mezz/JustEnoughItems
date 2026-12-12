@@ -14,6 +14,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -21,11 +22,13 @@ import net.minecraft.world.item.crafting.RecipeMap;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 @SuppressWarnings("UnstableApiUsage")
 final class JeiFabricClientGameTestAssertions {
+	private static final Duration ASYNC_TIMEOUT = Duration.ofSeconds(10);
 	private static final ResourceKey<Recipe<?>> CRAFTING_TABLE_RECIPE_KEY = ResourceKey.create(Registries.RECIPE, Identifier.withDefaultNamespace("crafting_table"));
 
 	private JeiFabricClientGameTestAssertions() {
@@ -33,7 +36,7 @@ final class JeiFabricClientGameTestAssertions {
 	}
 
 	public static void assertJeiStartedWithSyncedRecipes(ClientGameTestContext context) {
-		context.waitFor(client -> hasJeiRuntime(), ClientGameTestContext.DEFAULT_TIMEOUT);
+		awaitJeiRuntime(context);
 		assertJeiTexturesLoaded(context);
 
 		boolean hasSyncedRecipes = context.computeOnClient(client -> Internal.hasClientSyncedRecipes());
@@ -46,7 +49,7 @@ final class JeiFabricClientGameTestAssertions {
 	}
 
 	public static void assertJeiStartedWithFallbackRecipes(ClientGameTestContext context) {
-		context.waitFor(client -> hasJeiRuntime(), ClientGameTestContext.DEFAULT_TIMEOUT);
+		awaitJeiRuntime(context);
 		assertJeiTexturesLoaded(context);
 
 		boolean hasSyncedRecipes = context.computeOnClient(client -> Internal.hasClientSyncedRecipes());
@@ -76,43 +79,60 @@ final class JeiFabricClientGameTestAssertions {
 			return RecipeMap.create(recipeRegistries.lookupOrThrow(Registries.RECIPE));
 		});
 
-		Object initialRuntime = context.computeOnClient(client -> Internal.getJeiRuntime());
 		context.runOnClient(client -> {
+			Object initialRuntime = Internal.getJeiRuntime();
 			ClientRecipeSynchronizedEvent.EVENT.invoker()
 				.onRecipesSynchronized(client, new SynchronizedRecipesImpl(updatedRecipes));
 			JeiLifecycleEvents.AFTER_RECIPES_UPDATED.invoker().run();
-		});
-		context.waitFor(client -> {
-			return Internal.hasClientSyncedRecipes() &&
-				Internal.getClientSyncedRecipes().byKey(CRAFTING_TABLE_RECIPE_KEY) == null &&
-				Internal.getJeiRuntime() != initialRuntime;
-		}, ClientGameTestContext.DEFAULT_TIMEOUT);
+			if (!Internal.hasClientSyncedRecipes() ||
+				Internal.getClientSyncedRecipes().byKey(CRAFTING_TABLE_RECIPE_KEY) != null ||
+				Internal.getJeiRuntime() == initialRuntime
+			) {
+				throw new AssertionError("Expected the recipe update to replace the runtime and remove the crafting table recipe.");
+			}
 
-		Object updatedRuntime = context.computeOnClient(client -> Internal.getJeiRuntime());
-		context.runOnClient(client -> JeiLifecycleEvents.AFTER_RECIPES_UPDATED.invoker().run());
-		context.waitFor(client -> {
-			return Internal.hasClientFallbackRecipes() &&
-				Internal.getClientSyncedRecipes().byKey(CRAFTING_TABLE_RECIPE_KEY) != null &&
-				Internal.getJeiRuntime() != updatedRuntime;
-		}, ClientGameTestContext.DEFAULT_TIMEOUT);
+			Object updatedRuntime = Internal.getJeiRuntime();
+			JeiLifecycleEvents.AFTER_RECIPES_UPDATED.invoker().run();
+			if (!Internal.hasClientFallbackRecipes() ||
+				Internal.getClientSyncedRecipes().byKey(CRAFTING_TABLE_RECIPE_KEY) == null ||
+				Internal.getJeiRuntime() == updatedRuntime
+			) {
+				throw new AssertionError("Expected the empty update to replace the runtime and restore fallback recipes.");
+			}
 
-		Object fallbackRuntime = context.computeOnClient(client -> Internal.getJeiRuntime());
-		context.runOnClient(client -> {
+			Object fallbackRuntime = Internal.getJeiRuntime();
 			ClientRecipeSynchronizedEvent.EVENT.invoker()
 				.onRecipesSynchronized(client, SynchronizedRecipesImpl.EMPTY);
 			JeiLifecycleEvents.AFTER_RECIPES_UPDATED.invoker().run();
+			if (!Internal.hasClientSyncedRecipes() ||
+				!Internal.getClientSyncedRecipes().values().isEmpty() ||
+				Internal.getJeiRuntime() == fallbackRuntime
+			) {
+				throw new AssertionError("Expected the explicit empty recipe sync to replace the runtime and preserve the empty map.");
+			}
 		});
-		context.waitFor(client -> {
-			return Internal.hasClientSyncedRecipes() &&
-				Internal.getClientSyncedRecipes().values().isEmpty() &&
-				Internal.getJeiRuntime() != fallbackRuntime;
-		}, ClientGameTestContext.DEFAULT_TIMEOUT);
 	}
 
-	static void waitFor(ClientGameTestContext context, Predicate<Minecraft> condition, Duration timeout, Supplier<String> timeoutMessage) {
-		// Measure server and network deadlines in real time because waiting clients can advance every frame.
+	static void awaitJeiRuntime(ClientGameTestContext context) {
+		waitForAsync(context, client -> Internal.getOptionalJeiRuntime().isPresent(), "JEI did not start after joining the server");
+	}
+
+	static void waitForAsync(ClientGameTestContext context, Predicate<Minecraft> condition, String message) {
+		waitForAsync(context, condition, ASYNC_TIMEOUT, () -> message);
+	}
+
+	static void waitForAsync(ClientGameTestContext context, TestServerContext server, Predicate<MinecraftServer> condition, String message) {
+		waitForAsync(context, () -> server.computeOnServer(condition::test), ASYNC_TIMEOUT, () -> message);
+	}
+
+	static void waitForAsync(ClientGameTestContext context, Predicate<Minecraft> condition, Duration timeout, Supplier<String> timeoutMessage) {
+		waitForAsync(context, () -> context.computeOnClient(condition::test), timeout, timeoutMessage);
+	}
+
+	private static void waitForAsync(ClientGameTestContext context, BooleanSupplier condition, Duration timeout, Supplier<String> timeoutMessage) {
+		// Let Fabric advance the game between samples while the server or renderer completes its own work.
 		long deadline = System.nanoTime() + timeout.toNanos();
-		while (!context.computeOnClient(condition::test)) {
+		while (!condition.getAsBoolean()) {
 			if (System.nanoTime() - deadline >= 0) {
 				throw new AssertionError(timeoutMessage.get());
 			}
@@ -126,14 +146,17 @@ final class JeiFabricClientGameTestAssertions {
 		int next = (selected + 1) % Inventory.getSelectionSize();
 		// Hotbar updates and JEI inventory actions arrive on the same ordered connection.
 		// Observe a later slot change on the server before asserting that an input did nothing.
-		server.waitFor(minecraft -> minecraft.getPlayerList().getPlayers().getFirst().getInventory().getSelectedSlot() == selected);
+		waitForAsync(context, server, minecraft -> minecraft.getPlayerList().getPlayers().getFirst().getInventory().getSelectedSlot() == selected,
+			"Server did not receive the initial hotbar selection");
 		try {
 			context.runOnClient(client -> client.player.getInventory().setSelectedSlot(next));
-			server.waitFor(minecraft -> minecraft.getPlayerList().getPlayers().getFirst().getInventory().getSelectedSlot() == next);
+			waitForAsync(context, server, minecraft -> minecraft.getPlayerList().getPlayers().getFirst().getInventory().getSelectedSlot() == next,
+				"Server did not receive the changed hotbar selection");
 		} finally {
 			context.runOnClient(client -> client.player.getInventory().setSelectedSlot(selected));
 		}
-		server.waitFor(minecraft -> minecraft.getPlayerList().getPlayers().getFirst().getInventory().getSelectedSlot() == selected);
+		waitForAsync(context, server, minecraft -> minecraft.getPlayerList().getPlayers().getFirst().getInventory().getSelectedSlot() == selected,
+			"Server did not receive the restored hotbar selection");
 	}
 
 	public static void assertServerHasJei(ClientGameTestContext context) {
@@ -170,19 +193,11 @@ final class JeiFabricClientGameTestAssertions {
 	}
 
 	public static void assertClientRecipesCleared(ClientGameTestContext context, String name) {
-		context.waitFor(client -> {
-			return client.level == null &&
-				!hasJeiRuntime() &&
-				!Internal.hasClientRecipes() &&
-				Internal.getClientSyncedRecipes().values().isEmpty();
-		},
-			ClientGameTestContext.DEFAULT_TIMEOUT
-		);
-
-		boolean hasClientRecipes = context.computeOnClient(client -> Internal.hasClientRecipes());
-		if (hasClientRecipes) {
-			throw new AssertionError("Expected JEI to clear client recipes after disconnecting from " + name + ".");
-		}
+		waitForAsync(context, client -> client.level == null &&
+			Internal.getOptionalJeiRuntime().isEmpty() &&
+			!Internal.hasClientRecipes() &&
+			Internal.getClientSyncedRecipes().values().isEmpty(),
+			"Expected JEI to clear client recipes after disconnecting from " + name);
 	}
 
 	private static void assertSameModLoader(ClientGameTestContext context) {
@@ -220,16 +235,6 @@ final class JeiFabricClientGameTestAssertions {
 		});
 		if (error != null) {
 			throw new AssertionError(error);
-		}
-	}
-
-	@SuppressWarnings("ResultOfMethodCallIgnored")
-	private static boolean hasJeiRuntime() {
-		try {
-			Internal.getJeiRuntime();
-			return true;
-		} catch (IllegalStateException ignored) {
-			return false;
 		}
 	}
 }

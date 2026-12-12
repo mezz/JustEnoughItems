@@ -42,10 +42,7 @@ public class JeiFabricTextInputClientGameTest implements FabricClientGameTest {
 
 	private static void assertImeInputRoutedToSearchField(ClientGameTestContext context) {
 		try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
-			context.waitFor(
-				client -> Internal.getOptionalJeiRuntime().isPresent(),
-				ClientGameTestContext.DEFAULT_TIMEOUT
-			);
+			JeiFabricClientGameTestAssertions.awaitJeiRuntime(context);
 
 			context.runOnClient(client -> {
 				BackgroundWindowTest.assertDesktopInputReleased(client);

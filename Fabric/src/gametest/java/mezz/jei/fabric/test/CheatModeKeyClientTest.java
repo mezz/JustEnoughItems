@@ -24,7 +24,7 @@ public class CheatModeKeyClientTest implements FabricClientGameTest {
 	public void runTest(ClientGameTestContext context) {
 		JUnitXmlTestReporter.runAndReport("fabric-client-gametest", getClass().getSimpleName(), () -> {
 			try (TestSingleplayerContext ignored = context.worldBuilder().create()) {
-				context.waitFor(client -> Internal.getOptionalJeiRuntime().isPresent(), ClientGameTestContext.DEFAULT_TIMEOUT);
+				JeiFabricClientGameTestAssertions.awaitJeiRuntime(context);
 				run(context);
 				if (FabricLoader.getInstance().isModLoaded("mezz_config_gui")) {
 					QuickConfigClientGameTest.run(context);

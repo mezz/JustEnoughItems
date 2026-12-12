@@ -47,6 +47,7 @@ import java.util.function.Consumer;
 
 final class JeiNeoForgeInspectionTests {
 	private static final Duration TIMEOUT = Duration.ofSeconds(60);
+	private static final int OVERLAY_UPDATE_TICKS = 2;
 
 	private JeiNeoForgeInspectionTests() {
 	}
@@ -113,9 +114,9 @@ final class JeiNeoForgeInspectionTests {
 				toggleState.setBookmarkEnabled(bookmarksEnabled);
 			}
 			runtime.getGuiRuntime().getIngredientFilter().setFilterText("inspection_no_matching_ingredient_7fd692");
+			check(runtime.getGuiRuntime().getIngredientFilter().getFilteredIngredients(VanillaTypes.ITEM_STACK).isEmpty(),
+				"Expected an empty search result");
 		});
-		ClientTestUtil.waitUntil(client -> InspectionTestPlugin.runtime.getGuiRuntime().getIngredientFilter().getFilteredIngredients(VanillaTypes.ITEM_STACK).isEmpty(),
-			TIMEOUT, () -> "Expected an empty search result");
 		ClientTestUtil.runOnClient(client -> {
 			IJeiRuntime runtime = InspectionTestPlugin.runtime;
 			var empty = runtime.getGuiRuntime().getIngredientListOverlay();
@@ -197,8 +198,8 @@ final class JeiNeoForgeInspectionTests {
 				"Transfer without the recipe view must complete and preserve the current screen");
 			client.gui.setScreen(null);
 		});
-		ClientTestUtil.waitUntil(client -> !InspectionTestPlugin.runtime.getGuiRuntime().getIngredientListOverlay().isListDisplayed(),
-			TIMEOUT, () -> "Closed inventory must hide overlay");
+		ClientTestUtil.waitForTicks(client -> !InspectionTestPlugin.runtime.getGuiRuntime().getIngredientListOverlay().isListDisplayed(),
+			OVERLAY_UPDATE_TICKS, "Closed inventory must hide overlay");
 		ClientTestUtil.runOnClient(client -> {
 			var overlay = InspectionTestPlugin.runtime.getGuiRuntime().getIngredientListOverlay();
 			var bookmarks = InspectionTestPlugin.runtime.getGuiRuntime().getBookmarkOverlay();
@@ -270,11 +271,10 @@ final class JeiNeoForgeInspectionTests {
 	}
 
 	private static void replaceRuntime(IJeiRuntime oldRuntime) {
-		ClientTestUtil.runOnClient(client -> NeoForge.EVENT_BUS.post(
-			new RecipesReceivedEvent(Set.<RecipeType<?>>of(RecipeType.CRAFTING), Internal.getClientSyncedRecipes())
-		));
-		ClientTestUtil.waitUntil(client -> InspectionTestPlugin.runtime != null && InspectionTestPlugin.runtime != oldRuntime,
-			TIMEOUT, () -> "Recipe reload must replace the runtime");
+		ClientTestUtil.runOnClient(client -> {
+			NeoForge.EVENT_BUS.post(new RecipesReceivedEvent(Set.<RecipeType<?>>of(RecipeType.CRAFTING), Internal.getClientSyncedRecipes()));
+			check(InspectionTestPlugin.runtime != null && InspectionTestPlugin.runtime != oldRuntime, "Recipe reload must replace the runtime");
+		});
 	}
 
 	private static void verifyStaleRefreshHandler(ResourceReloadHandler handler) {
@@ -392,8 +392,8 @@ final class JeiNeoForgeInspectionTests {
 	}
 
 	private static void waitForOverlay() {
-		ClientTestUtil.waitUntil(client -> InspectionTestPlugin.runtime.getGuiRuntime().getIngredientListOverlay().isListDisplayed(),
-			TIMEOUT, () -> "Expected ingredient overlay on inventory screen");
+		ClientTestUtil.waitForTicks(client -> InspectionTestPlugin.runtime.getGuiRuntime().getIngredientListOverlay().isListDisplayed(),
+			OVERLAY_UPDATE_TICKS, "Expected ingredient overlay on inventory screen");
 	}
 
 	private static void checkContains(ScreenRectangle outer, ScreenRectangle inner, String message) {
@@ -424,7 +424,7 @@ final class JeiNeoForgeInspectionTests {
 			player.getInventory().setItem(9, new ItemStack(Items.OAK_LOG, 16));
 			player.inventoryMenu.broadcastChanges();
 		});
-		ClientTestUtil.waitUntil(client -> countLogs(client.player.getInventory()) == 16 && craftingLogCount(client.player.inventoryMenu) == 0,
+		ClientTestUtil.waitForAsync(client -> countLogs(client.player.getInventory()) == 16 && craftingLogCount(client.player.inventoryMenu) == 0,
 			TIMEOUT, () -> "Expected server-synchronized oak logs before recipe transfer");
 		int completedBefore = ClientTestUtil.computeOnClient(client -> InspectionTestPlugin.vanillaCompletions);
 		List<RecipeTransferResult> directResults = new ArrayList<>();
@@ -470,7 +470,7 @@ final class JeiNeoForgeInspectionTests {
 			expectedCompletions = completedBefore + 1;
 			expectedDirectResults = List.of();
 		}
-		ClientTestUtil.waitUntil(client -> InspectionTestPlugin.vanillaCompletions == expectedCompletions &&
+		ClientTestUtil.waitForAsync(client -> InspectionTestPlugin.vanillaCompletions == expectedCompletions &&
 			directResults.equals(expectedDirectResults) &&
 			craftingLogCount(client.player.inventoryMenu) == expectedGridCount &&
 			countLogs(client.player.getInventory()) == 16 - expectedGridCount &&

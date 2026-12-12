@@ -11,6 +11,7 @@ import net.fabricmc.loom.task.service.JarManifestService
 import org.gradle.api.publish.maven.internal.publication.MavenPublicationInternal
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.api.tasks.testing.logging.TestLogEvent
+import java.time.Duration
 
 plugins {
     java
@@ -373,10 +374,12 @@ val cleanClientGameTestWithoutAmecsReports = tasks.register<Delete>("cleanClient
 }
 
 tasks.named("runClientGameTest") {
+    timeout.set(Duration.ofMinutes(10))
     dependsOn(writeClientGameTestOptions, cleanClientGameTestReports)
 }
 
 tasks.named("runClientGameTestWithoutAmecs") {
+    timeout.set(Duration.ofMinutes(10))
     dependsOn(writeClientGameTestWithoutAmecsOptions, cleanClientGameTestWithoutAmecsReports)
 }
 

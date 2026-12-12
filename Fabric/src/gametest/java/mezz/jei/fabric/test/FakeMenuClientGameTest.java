@@ -21,7 +21,7 @@ public class FakeMenuClientGameTest implements FabricClientGameTest {
 				JeiFabricClientGameTestAssertions.assertJeiStartedWithSyncedRecipes(context);
 				FakeMenuClientTest.run(
 					action -> context.runOnClient(action::accept),
-					condition -> JeiFabricClientGameTestAssertions.waitFor(context, condition, Duration.ofSeconds(60),
+					condition -> JeiFabricClientGameTestAssertions.waitForAsync(context, condition, Duration.ofSeconds(60),
 						() -> "Timed out waiting for fake-menu player replacement")
 				);
 			}

@@ -33,7 +33,7 @@ final class NeoForgeExternalTestServer implements AutoCloseable {
 
 		@Override
 		public void waitFor(Predicate<Minecraft> predicate, Supplier<String> timeoutMessage) {
-			ClientTestUtil.waitUntil(
+			ClientTestUtil.waitForAsync(
 				predicate,
 				ExternalServerClient.EXTERNAL_SERVER_CLIENT_TIMEOUT,
 				timeoutMessage

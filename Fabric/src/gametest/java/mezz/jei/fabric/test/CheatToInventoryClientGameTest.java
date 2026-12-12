@@ -105,8 +105,11 @@ public class CheatToInventoryClientGameTest implements FabricClientGameTest {
 		int before = context.computeOnClient(client -> client.player.getInventory().countItem(item));
 		int expected = before + amount;
 		context.getInput().pressKey(InputConstants.KEY_P);
-		server.waitFor(minecraft -> minecraft.getPlayerList().getPlayers().getFirst().getInventory().countItem(item) == expected);
-		context.waitFor(client -> client.player.getInventory().countItem(item) == expected);
+		JeiFabricClientGameTestAssertions.waitForAsync(context, server,
+			minecraft -> minecraft.getPlayerList().getPlayers().getFirst().getInventory().countItem(item) == expected,
+			"Server did not give the requested items");
+		JeiFabricClientGameTestAssertions.waitForAsync(context, client -> client.player.getInventory().countItem(item) == expected,
+			"Client did not receive the updated inventory");
 		context.runOnClient(client -> check(client.player.containerMenu.getCarried().isEmpty(),
 			"The inventory-give shortcut must leave the cursor empty"));
 	}

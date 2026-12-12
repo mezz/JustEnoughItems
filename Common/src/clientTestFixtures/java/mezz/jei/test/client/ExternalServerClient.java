@@ -78,11 +78,12 @@ public final class ExternalServerClient {
 			ExternalServerClient::isClientDisconnected,
 			() -> "Timed out disconnecting from external server. " + describeClientState(clientAccess)
 		);
-		clientAccess.run(client -> client.gui.setScreen(new TitleScreen()));
-		clientAccess.waitFor(
-			client -> client.gui.screen() instanceof TitleScreen && isClientDisconnected(client),
-			() -> "Timed out returning to the title screen after disconnecting from external server. " + describeClientState(clientAccess)
-		);
+		clientAccess.run(client -> {
+			client.gui.setScreen(new TitleScreen());
+			if (!(client.gui.screen() instanceof TitleScreen) || !isClientDisconnected(client)) {
+				throw new AssertionError("Expected the disconnected client to return to the title screen. " + describeClientState(client));
+			}
+		});
 		// TODO MC-310862: Remove this workaround when Minecraft clears its extracted render data on disconnect.
 		// https://bugs.mojang.com/browse/MC/issues/MC-310862
 		// Until then, reset it here so the test only fails for references retained outside vanilla teardown.

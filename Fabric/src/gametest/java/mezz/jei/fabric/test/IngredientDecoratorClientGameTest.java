@@ -96,7 +96,7 @@ public class IngredientDecoratorClientGameTest implements IModPlugin, FabricClie
 						}
 					});
 				});
-				context.waitFor(client -> rendered[0]);
+				JeiFabricClientGameTestAssertions.waitForAsync(context, client -> rendered[0], "Inventory did not render the ingredient decorators");
 				context.takeScreenshot("jei-ingredient-decorators");
 			}
 		});

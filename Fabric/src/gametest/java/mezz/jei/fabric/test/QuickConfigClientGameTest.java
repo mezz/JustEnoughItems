@@ -100,7 +100,8 @@ final class QuickConfigClientGameTest {
 				});
 				int initialScale = context.computeOnClient(client -> client.getWindow().getGuiScale());
 				context.getInput().setCursorPos((row.x() + 5) * initialScale, (row.y() + row.height() / 2.0) * initialScale);
-				context.waitFor(client -> field(field(field(quickMenu(controller), "view"), "infoPanel"), "info") != null);
+				JeiFabricClientGameTestAssertions.waitForAsync(context, client -> field(field(field(quickMenu(controller), "view"), "infoPanel"), "info") != null,
+					"The quick menu did not render help for the hovered setting");
 				context.takeScreenshot("jei-quick-menu");
 				check(foregroundRendered.get(), "JEI must render while the quick menu is open");
 				check(!clipped.get(), "The quick menu must not clip away JEI's foreground or wrench");
@@ -114,10 +115,10 @@ final class QuickConfigClientGameTest {
 				var wrench = context.computeOnClient(client -> wrenchArea());
 				int scale = context.computeOnClient(client -> client.getWindow().getGuiScale());
 				context.getInput().setCursorPos((wrench.x() + wrench.width() / 2.0) * scale, (wrench.y() + wrench.height() / 2.0) * scale);
-				context.waitFor(client -> {
+				JeiFabricClientGameTestAssertions.waitForAsync(context, client -> {
 					var info = (ConfigInfo) field(field(field(quickMenu(controller), "view"), "infoPanel"), "info");
 					return info != null && info.lines().stream().anyMatch(line -> line.getString().equals(net.minecraft.network.chat.Component.translatable("jei.tooltip.config.open.full").getString()));
-				});
+				}, "The quick menu did not render help for the wrench");
 				context.takeScreenshot("jei-quick-menu-wrench-help");
 				var inventory = context.computeOnClient(client -> client.gui.screen());
 				click(context, wrench);

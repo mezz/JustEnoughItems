@@ -40,7 +40,8 @@ final class RecipeTransferShortcutsClientTest {
 				player.getInventory().setItem(9, new ItemStack(Items.OAK_LOG, 4));
 				player.inventoryMenu.broadcastChanges();
 			});
-			context.waitFor(client -> client.player.getInventory().countItem(Items.OAK_LOG) == 4);
+			JeiFabricClientGameTestAssertions.waitForAsync(context, client -> client.player.getInventory().countItem(Items.OAK_LOG) == 4,
+				"Client did not receive the initial oak logs");
 			context.runOnClient(client -> {
 				var mapping = Objects.requireNonNull(KeyMapping.get(keyName));
 				cleanup.add(KeyMappingTestHelper.rebindUnmodified(mapping, InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_P)));
@@ -62,11 +63,13 @@ final class RecipeTransferShortcutsClientTest {
 
 			move(context, context.computeOnClient(client -> findPoint(false)));
 			context.getInput().pressKey(InputConstants.KEY_P);
-			server.waitFor(minecraft -> craftingCount(minecraft.getPlayerList().getPlayers().getFirst().inventoryMenu) == expectedCount);
+			JeiFabricClientGameTestAssertions.waitForAsync(context, server,
+				minecraft -> craftingCount(minecraft.getPlayerList().getPlayers().getFirst().inventoryMenu) == expectedCount,
+				"Server did not transfer the expected ingredients");
 			// Minecraft sends the crafting and inventory slot updates separately.
-			context.waitFor(client -> client.gui.screen() instanceof InventoryScreen &&
+			JeiFabricClientGameTestAssertions.waitForAsync(context, client -> client.gui.screen() instanceof InventoryScreen &&
 				craftingCount(client.player.inventoryMenu) == expectedCount &&
-				client.player.getInventory().countItem(Items.OAK_LOG) == 4 - expectedCount);
+				client.player.getInventory().countItem(Items.OAK_LOG) == 4 - expectedCount, "Client did not receive both slot updates");
 		} finally {
 			context.runOnClient(client -> {
 				gui().onClose();

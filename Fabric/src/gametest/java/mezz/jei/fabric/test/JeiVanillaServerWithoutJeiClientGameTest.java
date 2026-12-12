@@ -31,9 +31,10 @@ public class JeiVanillaServerWithoutJeiClientGameTest implements FabricClientGam
 	}
 
 	private static void assertPauseMenuDialogButton(ClientGameTestContext context) {
-		context.waitFor(client -> client.gui.screen() == null, ClientGameTestContext.DEFAULT_TIMEOUT);
+		JeiFabricClientGameTestAssertions.waitForAsync(context, client -> client.gui.screen() == null,
+			"Client did not finish loading the vanilla server world");
 		context.getInput().pressKey(InputConstants.KEY_ESCAPE);
-		context.waitFor(client -> client.gui.screen() instanceof PauseScreen, ClientGameTestContext.DEFAULT_TIMEOUT);
+		context.waitFor(client -> client.gui.screen() instanceof PauseScreen, 2);
 
 		boolean hasDialogButton = context.computeOnClient(client -> client.gui.screen() instanceof PauseScreen pauseScreen && pauseScreen.children().stream()
 			.anyMatch(child -> child instanceof Button button && button.isVisible() && button.getMessage().getString().equals("Server Quick Commands"))

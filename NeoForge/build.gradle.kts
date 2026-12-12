@@ -12,6 +12,7 @@ import org.gradle.api.tasks.testing.logging.TestLogEvent
 import org.gradle.language.base.plugins.LifecycleBasePlugin
 import org.slf4j.event.Level
 import java.io.File
+import java.time.Duration
 
 plugins {
 	id("java")
@@ -393,6 +394,9 @@ tasks.named("runGameTestServer") {
 }
 
 clientRecipeSyncRuns.forEach { (runName, _) ->
+	tasks.named("run${capitalizedRunName(runName)}") {
+		timeout.set(Duration.ofMinutes(10))
+	}
 	tasks.named("prepare${capitalizedRunName(runName)}Run") {
 		dependsOn(
 			writeExternalServerLaunchProperties,
