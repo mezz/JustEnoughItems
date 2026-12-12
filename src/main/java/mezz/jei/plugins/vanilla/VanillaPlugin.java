@@ -235,6 +235,7 @@ public class VanillaPlugin implements IModPlugin {
 		registry.addAdvancedGuiHandlers(new InventoryEffectRendererGuiHandler());
 		registry.addAdvancedGuiHandlers(new RecipeBookGuiHandler<>(GuiInventory.class));
 		registry.addAdvancedGuiHandlers(new RecipeBookGuiHandler<>(GuiCrafting.class));
+		registry.addGlobalGuiHandlers(new ToastGuiHandler());
 	}
 
 }
