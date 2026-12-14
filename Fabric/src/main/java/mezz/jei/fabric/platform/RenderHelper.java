@@ -2,6 +2,7 @@ package mezz.jei.fabric.platform;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.datafixers.util.Either;
+import mezz.jei.common.gui.TooltipLayout;
 import mezz.jei.common.platform.IPlatformRenderHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -10,6 +11,7 @@ import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
 import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
+import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil;
 import net.minecraft.client.renderer.block.BlockStateModelSet;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.SpriteContents;
@@ -27,11 +29,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jspecify.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 public class RenderHelper implements IPlatformRenderHelper {
 	@Override
@@ -94,38 +93,40 @@ public class RenderHelper implements IPlatformRenderHelper {
 	}
 
 	@Override
-	public void renderTooltip(GuiGraphicsExtractor guiGraphics, List<Either<FormattedText, TooltipComponent>> elements, int x, int y, Font font, ItemStack stack) {
-		List<ClientTooltipComponent> components = createClientTooltipComponents(elements, font);
-		guiGraphics.setTooltipForNextFrameInternal(font, components, x, y, DefaultTooltipPositioner.INSTANCE, stack.get(DataComponents.TOOLTIP_STYLE), true);
-	}
-
-	@Override
-	public void renderTooltip(
-		GuiGraphicsExtractor guiGraphics,
-		List<Either<FormattedText, TooltipComponent>> elements,
-		int x,
-		int y,
-		Font font,
-		ItemStack stack,
-		ClientTooltipPositioner positioner
+	public boolean renderTooltip(
+		GuiGraphicsExtractor guiGraphics, List<Either<FormattedText, TooltipComponent>> elements,
+		int x, int y, Font font, ItemStack stack, @Nullable ClientTooltipPositioner positioner
 	) {
-		List<ClientTooltipComponent> components = createClientTooltipComponents(elements, font);
-		guiGraphics.tooltip(font, components, x, y, positioner, stack.get(DataComponents.TOOLTIP_STYLE), 1);
-	}
-
-	private List<ClientTooltipComponent> createClientTooltipComponents(List<Either<FormattedText, TooltipComponent>> elements, Font font) {
-		List<ClientTooltipComponent> components = elements.stream()
-			.flatMap(e -> e.map(
-				text -> font.split(text, 400).stream().map(ClientTooltipComponent::create),
-				tooltipComponent -> Stream.of(createClientTooltipComponent(tooltipComponent))
-			))
-			.collect(Collectors.toCollection(ArrayList::new));
-		return components;
+		int maxWidth = -1;
+		if (stack.isEmpty()) {
+			maxWidth = getNonItemTooltipWidth(guiGraphics.guiWidth(), x, positioner);
+		}
+		TooltipLayout layout = TooltipLayout.create(elements, font, stack, maxWidth, this::createClientTooltipComponent);
+		if (layout.components().isEmpty()) {
+			return false;
+		}
+		var style = stack.get(DataComponents.TOOLTIP_STYLE);
+		int titleLines = layout.linesBeforeExtraSpace(stack, positioner);
+		if (positioner == null) {
+			guiGraphics.setTooltipForNextFrameInternal(font, layout.components(), x, y, DefaultTooltipPositioner.INSTANCE, style, true, titleLines);
+		} else {
+			guiGraphics.tooltip(font, layout.components(), x, y, positioner, style, titleLines);
+		}
+		return true;
 	}
 
 	@Override
 	public Component getName(TagKey<?> tagKey) {
 		return tagKey.getName();
+	}
+
+	private static int getNonItemTooltipWidth(int screenWidth, int x, @Nullable ClientTooltipPositioner positioner) {
+		int availableWidth = screenWidth;
+		if (positioner == null || positioner == DefaultTooltipPositioner.INSTANCE) {
+			int anchor = Math.clamp(x, 0, screenWidth);
+			availableWidth = Math.max(anchor, screenWidth - anchor) - TooltipRenderUtil.MOUSE_OFFSET;
+		}
+		return Math.max(1, availableWidth - TooltipRenderUtil.PADDING_LEFT - TooltipRenderUtil.PADDING_RIGHT);
 	}
 
 	private ClientTooltipComponent createClientTooltipComponent(TooltipComponent tooltipComponent) {

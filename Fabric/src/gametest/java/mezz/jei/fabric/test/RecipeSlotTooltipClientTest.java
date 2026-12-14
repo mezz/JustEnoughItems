@@ -7,6 +7,7 @@ import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.common.Internal;
 import mezz.jei.common.gui.IngredientGridTooltipComponent;
 import mezz.jei.common.gui.JeiTooltip;
+import mezz.jei.test.client.ItemTooltipWrappingTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -24,6 +25,7 @@ final class RecipeSlotTooltipClientTest {
 
 	static void run(ClientGameTestContext context) {
 		context.runOnClient(client -> {
+			ItemTooltipWrappingTest.run(client);
 			var runtime = Internal.getJeiRuntime();
 			var helpers = runtime.getJeiHelpers();
 			var visibility = helpers.getIngredientVisibility();

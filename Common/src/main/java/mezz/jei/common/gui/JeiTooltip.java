@@ -176,7 +176,7 @@ public class JeiTooltip implements ITooltipBuilder {
 		Font font = minecraft.font;
 		IPlatformRenderHelper renderHelper = Services.PLATFORM.getRenderHelper();
 		try {
-			renderTooltip(renderHelper, guiGraphics, x, y, font, ItemStack.EMPTY, positioner);
+			renderHelper.renderTooltip(guiGraphics, lines, x, y, font, ItemStack.EMPTY, positioner);
 		} catch (RuntimeException e) {
 			throw new RuntimeException("Crashed when rendering tooltip:\n" + this, e);
 		}
@@ -221,28 +221,12 @@ public class JeiTooltip implements ITooltipBuilder {
 		}
 		try {
 			IPlatformRenderHelper renderHelper = Services.PLATFORM.getRenderHelper();
-			renderTooltip(renderHelper, guiGraphics, x, y, renderData.font(), renderData.itemStack(), positioner);
+			renderHelper.renderTooltip(guiGraphics, lines, x, y, renderData.font(), renderData.itemStack(), positioner);
 		} catch (RuntimeException e) {
 			CrashReport crashReport = ErrorUtil.createIngredientCrashReport(e, "Rendering ingredient tooltip", ingredientManager, typedIngredient);
 			crashReport.addCategory("tooltip")
 				.setDetail("value", this);
 			throw new ReportedException(crashReport);
-		}
-	}
-
-	private void renderTooltip(
-		IPlatformRenderHelper renderHelper,
-		GuiGraphicsExtractor guiGraphics,
-		int x,
-		int y,
-		Font font,
-		ItemStack itemStack,
-		@Nullable ClientTooltipPositioner positioner
-	) {
-		if (positioner == null) {
-			renderHelper.renderTooltip(guiGraphics, lines, x, y, font, itemStack);
-		} else {
-			renderHelper.renderTooltip(guiGraphics, lines, x, y, font, itemStack, positioner);
 		}
 	}
 

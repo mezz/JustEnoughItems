@@ -1,8 +1,10 @@
 package mezz.jei.neoforge.tests.client;
 
+import com.mojang.datafixers.util.Either;
 import mezz.jei.common.Internal;
 import mezz.jei.common.network.ClientConnectionHelper;
 import mezz.jei.test.lib.JUnitXmlTestReporter;
+import mezz.jei.test.client.ItemTooltipWrappingTest;
 import mezz.jei.test.client.SpriteRenderingTest;
 import mezz.jei.test.client.FakeMenuClientTest;
 import net.minecraft.client.Minecraft;
@@ -24,6 +26,7 @@ import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RecipesReceivedEvent;
+import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -35,6 +38,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 /**
@@ -128,6 +132,18 @@ public final class JeiNeoForgeClientRecipeSyncTests {
 			ASSERTION_TIMEOUT,
 			() -> "Expected JEI to detect the integrated NeoForge server with JEI, and use synced recipes. " + describeRecipeState()
 		);
+		JUnitXmlTestReporter.runAndReport("neoforge-client-rendering", "itemTooltipWrapping", () -> ClientTestUtil.runOnClient(JeiNeoForgeClientRecipeSyncTests::assertItemTooltipWrapping));
+	}
+
+	private static void assertItemTooltipWrapping(Minecraft client) {
+		Component addonLine = Component.literal("An extra line supplied by the NeoForge tooltip event.");
+		Consumer<RenderTooltipEvent.GatherComponents> listener = event -> event.getTooltipElements().add(Either.left(addonLine));
+		NeoForge.EVENT_BUS.addListener(RenderTooltipEvent.GatherComponents.class, listener);
+		try {
+			ItemTooltipWrappingTest.run(client, List.of(addonLine));
+		} finally {
+			NeoForge.EVENT_BUS.unregister(listener);
+		}
 	}
 
 	private static void assertSyncedRecipesFromJeiServer() {

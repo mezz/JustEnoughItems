@@ -2,6 +2,7 @@ package mezz.jei.neoforge.platform;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.datafixers.util.Either;
+import mezz.jei.common.gui.TooltipLayout;
 import mezz.jei.common.platform.IPlatformRenderHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -9,6 +10,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
+import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.client.renderer.block.BlockStateModelSet;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
@@ -27,10 +29,13 @@ import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.ClientHooks;
+import net.neoforged.neoforge.client.event.RenderTooltipEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.client.extensions.common.IClientMobEffectExtensions;
 import net.neoforged.neoforge.common.Tags;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -53,29 +58,43 @@ public class RenderHelper implements IPlatformRenderHelper {
 	}
 
 	@Override
-	public void renderTooltip(GuiGraphicsExtractor guiGraphics, List<Either<FormattedText, TooltipComponent>> elements, int x, int y, Font font, ItemStack stack) {
-		guiGraphics.setComponentTooltipFromElementsForNextFrame(font, elements, x, y, stack, stack.get(DataComponents.TOOLTIP_STYLE));
-	}
-
-	@Override
-	public void renderTooltip(
-		GuiGraphicsExtractor guiGraphics,
-		List<Either<FormattedText, TooltipComponent>> elements,
-		int x,
-		int y,
-		Font font,
-		ItemStack stack,
-		ClientTooltipPositioner positioner
+	public boolean renderTooltip(
+		GuiGraphicsExtractor guiGraphics, List<Either<FormattedText, TooltipComponent>> elements,
+		int x, int y, Font font, ItemStack stack, @Nullable ClientTooltipPositioner positioner
 	) {
-		List<ClientTooltipComponent> components = ClientHooks.gatherTooltipComponentsFromElements(
-			stack,
-			elements,
-			x,
-			guiGraphics.guiWidth(),
-			guiGraphics.guiHeight(),
-			font
-		);
-		guiGraphics.tooltip(font, components, x, y, positioner, stack.get(DataComponents.TOOLTIP_STYLE), 1, stack);
+		TooltipLayout layout;
+		// GatherComponents lets addons edit the list in place. Keep those edits local to this draw.
+		elements = new ArrayList<>(elements);
+		if (stack.isEmpty()) {
+			var components = ClientHooks.gatherTooltipComponentsFromElements(stack, elements, x, guiGraphics.guiWidth(), guiGraphics.guiHeight(), font);
+			layout = new TooltipLayout(components, 1);
+		} else {
+			// Gather before creating the inventory tooltip so addon edits and cancellation apply to JEI too.
+			var event = new RenderTooltipEvent.GatherComponents(stack, guiGraphics.guiWidth(), guiGraphics.guiHeight(), elements, -1);
+			NeoForge.EVENT_BUS.post(event);
+			if (event.isCanceled()) {
+				return false;
+			}
+			layout = TooltipLayout.create(event.getTooltipElements(), font, stack, event.getMaxWidth(), ClientTooltipComponent::create);
+		}
+		if (layout.components().isEmpty()) {
+			return false;
+		}
+		var style = stack.get(DataComponents.TOOLTIP_STYLE);
+		int titleLines = layout.linesBeforeExtraSpace(stack, positioner);
+		if (positioner == null) {
+			// NeoForge captures the source stack when scheduling the deferred render events.
+			ItemStack previousStack = guiGraphics.tooltipStack;
+			guiGraphics.tooltipStack = stack;
+			try {
+				guiGraphics.setTooltipForNextFrameInternal(font, layout.components(), x, y, DefaultTooltipPositioner.INSTANCE, style, false, titleLines);
+			} finally {
+				guiGraphics.tooltipStack = previousStack;
+			}
+		} else {
+			guiGraphics.tooltip(font, layout.components(), x, y, positioner, style, titleLines, stack);
+		}
+		return true;
 	}
 
 	@Override

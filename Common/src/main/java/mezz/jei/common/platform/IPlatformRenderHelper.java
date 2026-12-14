@@ -25,16 +25,18 @@ public interface IPlatformRenderHelper {
 
 	Optional<NativeImage> getMainImage(TextureAtlasSprite sprite);
 
-	void renderTooltip(GuiGraphicsExtractor guiGraphics, List<Either<FormattedText, TooltipComponent>> elements, int x, int y, Font font, ItemStack stack);
+	default void renderTooltip(GuiGraphicsExtractor guiGraphics, List<Either<FormattedText, TooltipComponent>> elements, int x, int y, Font font, ItemStack stack) {
+		renderTooltip(guiGraphics, elements, x, y, font, stack, null);
+	}
 
-	void renderTooltip(
+	boolean renderTooltip(
 		GuiGraphicsExtractor guiGraphics,
 		List<Either<FormattedText, TooltipComponent>> elements,
 		int x,
 		int y,
 		Font font,
 		ItemStack stack,
-		ClientTooltipPositioner positioner
+		@Nullable ClientTooltipPositioner positioner
 	);
 
 	Component getName(TagKey<?> tagKey);

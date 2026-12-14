@@ -20,6 +20,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.TooltipDisplay;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -161,7 +162,7 @@ public class InteractiveIngredientTooltipClientGameTest implements FabricClientG
 			var runtime = Internal.getJeiRuntime();
 			var slot = layouts().getRecipeLayoutUnderMouse(source.x(), source.y()).orElseThrow()
 				.getRecipeLayout().getSlotUnderMouse(source.x(), source.y()).orElseThrow().slot();
-			// Force the tooltip left across the bookmarks even when the GUI has room on the right.
+			// Disable item text wrapping so the tooltip extends left across the bookmarks.
 			String name = "Wide interactive tooltip for bookmark occlusion regression ";
 			int repetitions = client.getWindow().getGuiScaledWidth() / client.font.width(name) + 1;
 			Component wideName = Component.literal(name.repeat(repetitions));
@@ -169,6 +170,7 @@ public class InteractiveIngredientTooltipClientGameTest implements FabricClientG
 				.map(stack -> {
 					stack = stack.copy();
 					stack.set(DataComponents.CUSTOM_NAME, wideName);
+					stack.set(DataComponents.TOOLTIP_DISPLAY, new TooltipDisplay(false, false, TooltipDisplay.DEFAULT.hiddenComponents()));
 					return stack;
 				})
 				.toList();
