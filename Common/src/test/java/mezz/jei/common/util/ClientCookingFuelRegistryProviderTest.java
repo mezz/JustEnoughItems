@@ -12,17 +12,25 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.util.RandomSource;
+import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.loot.LootContext;
+import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.predicates.LootPredicates;
 import net.minecraft.world.level.storage.loot.providers.number.floats.ContextFloatProviders;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -67,6 +75,21 @@ class ClientCookingFuelRegistryProviderTest {
 		assertFalse(registryProvider.lookup(Registries.LOOT_TABLE).isPresent());
 		assertFalse(registryProvider.lookup(Registries.ADVANCEMENT).isPresent());
 		assertFalse(registryProvider.lookup(Registries.RECIPE).isPresent());
+	}
+
+	@Test
+	void resolvesCookingSpeedWhenLobbyOmitsSilkTouch() {
+		var connection = new RegistrySetBuilder()
+			.add(Registries.ENCHANTMENT, context -> {})
+			.build(RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY));
+
+		var fuel = ClientCookingFuelRegistryProvider.create(connection);
+		var cookingSpeed = fuel.getOrThrow(ContextFloatProviders.COOKING_DEFAULT_SPEED_MULTIPLIER).value();
+		for (var furnace : Map.of(Blocks.FURNACE, 1f, Blocks.SMOKER, 2f).entrySet()) {
+			var params = ContextMap.builder().set(LootContextParams.BLOCK_STATE, furnace.getKey().defaultBlockState()).build();
+			var context = new LootContext(new LootParams(null, params, Map.of(), 0), RandomSource.create(0), fuel);
+			assertEquals(furnace.getValue().floatValue(), cookingSpeed.getFloat(context));
+		}
 	}
 
 	@Test

@@ -1,9 +1,12 @@
 package mezz.jei.common.util;
 
+import net.minecraft.advancements.predicates.BlockPredicate;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistrySetBuilder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.loot.predicates.LootPredicates;
+import net.minecraft.world.level.storage.loot.predicates.MatchBlock;
 import net.minecraft.world.level.storage.loot.providers.number.floats.ContextFloatProviders;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 import org.jetbrains.annotations.TestOnly;
@@ -34,7 +37,16 @@ public final class ClientCookingFuelRegistryProvider {
 
 	static HolderLookup.Provider create(HolderLookup.Provider connectionRegistries) {
 		return new RegistrySetBuilder()
-			.add(Registries.PREDICATE, LootPredicates::bootstrap)
+			.add(
+				Registries.PREDICATE,
+				context -> {
+					// Register the cooking predicate directly because lobby servers may omit the
+					// enchantments that tool predicates require.
+					var blocks = context.lookup(Registries.BLOCK);
+					var fastFurnace = BlockPredicate.Builder.block().of(blocks, Blocks.SMOKER, Blocks.BLAST_FURNACE);
+					context.register(LootPredicates.FAST_FURNACE, MatchBlock.blockMatches(fastFurnace).build());
+				}
+			)
 			.add(Registries.CONTEXT_INT_PROVIDER, ContextIntProviders::bootstrap)
 			.add(Registries.CONTEXT_FLOAT_PROVIDER, ContextFloatProviders::bootstrap)
 			.build(connectionRegistries);
