@@ -6,15 +6,13 @@ import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.advanced.IRecipeManagerPlugin;
 import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.common.util.TimeUtil;
-import mezz.jei.library.recipes.collect.RecipeTypeData;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
@@ -27,18 +25,15 @@ public class PluginManager {
 		this.plugins.add(internalRecipeManagerPlugin);
 	}
 
-	public <T> Stream<T> getRecipes(IRecipeType<T> recipeType, RecipeTypeData<T> recipeTypeData, IFocusGroup focusGroup, boolean includeHidden) {
-		Stream<T> recipes = this.plugins.stream()
-			.flatMap(p -> getPluginRecipeStream(p, recipeType, focusGroup))
-			.distinct();
+	record RecipeGroup<T>(List<IFocus<?>> focuses, List<T> recipes) {}
 
-		if (!includeHidden) {
-			Set<T> hiddenRecipes = recipeTypeData.getHiddenRecipes();
-			Predicate<T> notHidden = ((Predicate<T>) hiddenRecipes::contains).negate();
-
-			recipes = recipes.filter(notHidden);
+	<T> Stream<RecipeGroup<T>> getRecipeGroups(IRecipeType<T> recipeType, IFocusGroup focusGroup) {
+		List<IFocus<?>> focuses = focusGroup.getAllFocuses();
+		if (focuses.isEmpty()) {
+			return plugins.stream().map(plugin -> new RecipeGroup<>(List.of(), getRecipes(plugin, recipeType)));
 		}
-		return recipes;
+		return plugins.stream().flatMap(plugin -> focuses.stream()
+			.map(focus -> new RecipeGroup<>(List.of(focus), getRecipes(plugin, recipeType, focus))));
 	}
 
 	public Stream<IRecipeType<?>> getRecipeTypes(IFocusGroup focusGroup) {
@@ -53,55 +48,38 @@ public class PluginManager {
 			.flatMap(focus -> getRecipeTypes(plugin, focus));
 	}
 
-	private <T> Stream<T> getPluginRecipeStream(IRecipeManagerPlugin plugin, IRecipeType<T> recipeType, IFocusGroup focuses) {
-		if (!focuses.isEmpty()) {
-			List<IFocus<?>> allFocuses = focuses.getAllFocuses();
-			return allFocuses.stream()
-				.flatMap(focus -> getRecipes(plugin, recipeType, focus));
-		}
-		return getRecipes(plugin, recipeType);
-	}
-
 	private Stream<IRecipeType<?>> getRecipeTypes(IRecipeManagerPlugin plugin, IFocus<?> focus) {
-		return safeCallPlugin(
-			plugin,
-			() -> plugin.getRecipeTypes(focus).stream(),
-			Stream.of()
-		);
+		return safeCallPlugin(plugin, () -> plugin.getRecipeTypes(focus)).stream();
 	}
 
-	private <T> Stream<T> getRecipes(IRecipeManagerPlugin plugin, IRecipeType<T> recipeType) {
-		return safeCallPlugin(
-			plugin,
-			() -> plugin.getRecipes(recipeType).stream(),
-			Stream.of()
-		);
+	private <T> List<T> getRecipes(IRecipeManagerPlugin plugin, IRecipeType<T> recipeType) {
+		return safeCallPlugin(plugin, () -> plugin.getRecipes(recipeType));
 	}
 
-	private <T> Stream<T> getRecipes(IRecipeManagerPlugin plugin, IRecipeType<T> recipeType, IFocus<?> focus) {
-		return safeCallPlugin(
-			plugin,
-			() -> plugin.getRecipes(recipeType, focus).stream(),
-			Stream.of()
-		);
+	private <T> List<T> getRecipes(IRecipeManagerPlugin plugin, IRecipeType<T> recipeType, IFocus<?> focus) {
+		return safeCallPlugin(plugin, () -> plugin.getRecipes(recipeType, focus));
 	}
 
-	private <T> T safeCallPlugin(IRecipeManagerPlugin plugin, Supplier<T> supplier, T defaultValue) {
+	private <T> List<T> safeCallPlugin(IRecipeManagerPlugin plugin, Supplier<@Nullable List<T>> lookup) {
 		Stopwatch stopwatch = Stopwatch.createStarted();
 		try {
-			T result = supplier.get();
+			List<T> result = lookup.get();
 			stopwatch.stop();
 			if (stopwatch.elapsed(TimeUnit.MILLISECONDS) > 10) {
 				LOGGER.warn("Recipe registry plugin is slow, took {}. {}", TimeUtil.toHumanString(stopwatch.elapsed()), plugin.getClass());
 			}
-			return result;
+			if (result != null) {
+				return result;
+			}
+			LOGGER.error("Recipe registry plugin returned null, it is being disabled: {}", plugin.getClass());
 		} catch (RuntimeException | LinkageError e) {
 			LOGGER.error("Recipe registry plugin crashed, it is being disabled: {}", plugin.getClass(), e);
-			// make a copy, in order to avoid modifying the current stream
-			this.plugins = new ArrayList<>(this.plugins);
-			this.plugins.remove(plugin);
-			return defaultValue;
 		}
+		// Copy the list so removing the failed plugin leaves active iterators valid.
+		var remainingPlugins = new ArrayList<>(this.plugins);
+		remainingPlugins.remove(plugin);
+		this.plugins = remainingPlugins;
+		return List.of();
 	}
 
 	public void addAll(List<IRecipeManagerPlugin> plugins) {

@@ -80,8 +80,10 @@ public interface IRecipeCategory<T> {
 	IDrawable getIcon();
 
 	/**
-	 * Sets all the recipe's ingredients by filling out an instance of {@link IRecipeLayoutBuilder}.
-	 * This is used by JEI for lookups, to figure out what ingredients are inputs and outputs for a recipe.
+	 * Defines the recipe's slots for display and ingredient lookup.
+	 *
+	 * @param focuses the focuses to use for display. For search results, JEI supplies only the focuses
+	 *                that matched the recipe.
 	 *
 	 * @since 9.4.0
 	 */

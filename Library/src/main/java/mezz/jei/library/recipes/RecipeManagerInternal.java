@@ -41,6 +41,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 public class RecipeManagerInternal implements IIngredientVisibility.IListener {
@@ -257,26 +258,32 @@ public class RecipeManagerInternal implements IIngredientVisibility.IListener {
 	}
 
 	public <T> Stream<T> getRecipesStream(IRecipeType<T> recipeType, IFocusGroup focuses, boolean includeHidden) {
+		var results = getRecipeResults(recipeType, focuses, includeHidden);
+		return results.groups().flatMap(group -> group.recipes().stream())
+			.distinct()
+			.filter(results.isVisible());
+	}
+
+	record RecipeResults<T>(Stream<PluginManager.RecipeGroup<T>> groups, Predicate<T> isVisible) {}
+
+	<T> RecipeResults<T> getRecipeResults(IRecipeType<T> recipeType, IFocusGroup focuses, boolean includeHidden) {
 		if (!includeHidden && isRecipeTypeHidden(recipeType)) {
-			return Stream.empty();
+			return new RecipeResults<>(Stream.empty(), recipe -> false);
 		}
 		RecipeTypeData<T> recipeTypeData = this.recipeTypeDataMap.get(recipeType);
-		Stream<T> recipes = this.pluginManager.getRecipes(recipeType, recipeTypeData, focuses, includeHidden);
-		if (!includeHidden) {
-			recipes = recipes.filter(recipe -> isRecipeVisible(recipeTypeData, recipe, focuses));
-		}
-		return recipes;
+		var groups = this.pluginManager.getRecipeGroups(recipeType, focuses);
+		return new RecipeResults<>(groups, recipe -> includeHidden || isRecipeVisible(recipeTypeData, recipe, focuses));
 	}
 
 	public <T> boolean isRecipeVisible(IRecipeCategory<T> recipeCategory, T recipe, IFocusGroup focuses) {
 		RecipeTypeData<T> recipeTypeData = this.recipeTypeDataMap.get(recipeCategory.getRecipeType());
-		if (recipeTypeData.getHiddenRecipes().contains(recipe)) {
-			return false;
-		}
 		return isRecipeVisible(recipeTypeData, recipe, focuses);
 	}
 
 	private <T> boolean isRecipeVisible(RecipeTypeData<T> recipeTypeData, T recipe, IFocusGroup focuses) {
+		if (recipeTypeData.getHiddenRecipes().contains(recipe)) {
+			return false;
+		}
 		List<FocusLink> focusLinks = getFocusLinks(recipeTypeData, recipe);
 		for (FocusLink focusLink : focusLinks) {
 			Set<Integer> visibleIndexes = focusLink.getVisibleIngredientIndexes(

@@ -112,49 +112,48 @@ public class RecipeGuiLogic implements IRecipeGuiLogic {
 	}
 
 	@Override
-	public boolean showRecipes(IFocusedRecipes<?> focusedRecipes, IFocusGroup focuses) {
-		focusedRecipes = filterVisibleRecipes(focusedRecipes, focuses);
+	public boolean showRecipes(StaticFocusedRecipes<?> focusedRecipes) {
+		focusedRecipes = filterVisibleRecipes(focusedRecipes);
 		if (focusedRecipes.getRecipes().isEmpty()) {
 			return false;
 		}
-		var recipeBookmark = createRecipeBookmark(recipeManager, ingredientManager, recipeTransferService, focusedRecipes, focuses);
+		var recipeBookmark = createRecipeBookmark(recipeManager, ingredientManager, recipeTransferService, focusedRecipes);
 		if (recipeBookmark != null) {
 			this.lookupHistory.add(recipeBookmark);
 		} else {
-			for (IFocus<?> focus : focuses.getAllFocuses()) {
+			for (IFocus<?> focus : focusedRecipes.displayFocuses().getAllFocuses()) {
 				IngredientBookmark<?> ingredientBookmark = bookmarkFactory.create(focus.getTypedValue());
 				this.lookupHistory.add(ingredientBookmark);
 			}
 		}
-		ILookupState state = new SingleCategoryLookupState(focusedRecipes, focuses);
+		ILookupState state = new SingleCategoryLookupState(focusedRecipes);
 		return setState(state, true);
 	}
 
-	private <T> IFocusedRecipes<T> filterVisibleRecipes(IFocusedRecipes<T> focusedRecipes, IFocusGroup focuses) {
+	private <T> StaticFocusedRecipes<T> filterVisibleRecipes(StaticFocusedRecipes<T> focusedRecipes) {
 		if (!(recipeManager instanceof IRecipeVisibility recipeVisibility)) {
 			return focusedRecipes;
 		}
 		IRecipeCategory<T> recipeCategory = focusedRecipes.getRecipeCategory();
-		List<T> visibleRecipes = focusedRecipes.getRecipes().stream()
-			.filter(recipe -> recipeVisibility.isRecipeVisible(recipeCategory, recipe, focuses))
+		var visibleRecipes = focusedRecipes.getRecipes().stream()
+			.filter(focusedRecipe -> recipeVisibility.isRecipeVisible(recipeCategory, focusedRecipe.recipe(), focusedRecipe.focuses()))
 			.toList();
-		return new StaticFocusedRecipes<>(recipeCategory, visibleRecipes);
+		return new StaticFocusedRecipes<>(recipeCategory, visibleRecipes, focusedRecipes.displayFocuses());
 	}
 
 	private static <T> @Nullable RecipeBookmark<T, ?> createRecipeBookmark(
 		IRecipeManager recipeManager,
 		IIngredientManager ingredientManager,
 		RecipeTransferService recipeTransferService,
-		IFocusedRecipes<T> focusedRecipes,
-		IFocusGroup focusGroup
+		IFocusedRecipes<T> focusedRecipes
 	) {
 		IRecipeCategory<T> recipeCategory = focusedRecipes.getRecipeCategory();
-		List<T> recipes = focusedRecipes.getRecipes();
+		var recipes = focusedRecipes.getRecipes();
 		if (recipes.size() != 1) {
 			return null;
 		}
-		T recipe = recipes.getFirst();
-		return recipeManager.createRecipeLayoutDrawable(recipeCategory, recipe, focusGroup)
+		var focusedRecipe = recipes.getFirst();
+		return recipeManager.createRecipeLayoutDrawable(recipeCategory, focusedRecipe.recipe(), focusedRecipe.focuses())
 			.map(drawable -> RecipeBookmark.create(drawable, ingredientManager, recipeTransferService))
 			.orElse(null);
 	}
@@ -284,7 +283,6 @@ public class RecipeGuiLogic implements IRecipeGuiLogic {
 				recipeSorterStages,
 				container,
 				focusedRecipes,
-				state.getFocuses(),
 				bookmarkList,
 				recipeManager,
 				recipeTransferService,

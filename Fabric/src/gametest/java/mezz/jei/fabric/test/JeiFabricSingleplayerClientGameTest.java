@@ -38,6 +38,7 @@ public class JeiFabricSingleplayerClientGameTest implements FabricClientGameTest
 						});
 					}
 					RecipeCatalystClientTest.run(context);
+					context.runOnClient(CraftingTableFocusClientTest::run);
 					RecipeSlotTooltipClientTest.run(context);
 					RecipeScrollGridClientTest.run(context);
 					RecipeSourceIdsClientTest.run(context);

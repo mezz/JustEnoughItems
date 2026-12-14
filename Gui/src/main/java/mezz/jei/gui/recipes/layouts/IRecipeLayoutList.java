@@ -1,6 +1,5 @@
 package mezz.jei.gui.recipes.layouts;
 
-import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.IRecipeManager;
 import mezz.jei.common.config.RecipeSorterStage;
 import mezz.jei.common.transfer.RecipeTransferService;
@@ -20,7 +19,6 @@ public interface IRecipeLayoutList {
 		Set<RecipeSorterStage> recipeSorterStages,
 		@Nullable AbstractContainerMenu container,
 		IFocusedRecipes<?> selectedRecipes,
-		IFocusGroup focusGroup,
 		BookmarkList bookmarkList,
 		IRecipeManager recipeManager,
 		RecipeTransferService recipeTransferService,
@@ -33,8 +31,7 @@ public interface IRecipeLayoutList {
 			bookmarkList,
 			recipeManager,
 			recipeTransferService,
-			recipesGui,
-			focusGroup
+			recipesGui
 		);
 	}
 

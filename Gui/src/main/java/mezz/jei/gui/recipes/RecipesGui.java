@@ -58,7 +58,6 @@ import mezz.jei.gui.input.InputArea;
 import mezz.jei.gui.input.InputCommands;
 import mezz.jei.gui.overlay.IngredientListOverlay;
 import mezz.jei.gui.overlay.bookmarks.history.LookupHistory;
-import mezz.jei.gui.recipes.lookups.IFocusedRecipes;
 import mezz.jei.gui.recipes.lookups.StaticFocusedRecipes;
 import mezz.jei.gui.util.FocusUtil;
 import net.minecraft.client.Minecraft;
@@ -754,8 +753,8 @@ public class RecipesGui extends Screen implements IRecipesGui, IRecipeFocusSourc
 		ErrorUtil.checkNotEmpty(recipes, "recipes");
 		IFocusGroup checkedFocuses = focusFactory.createFocusGroup(focuses);
 
-		IFocusedRecipes<T> focusedRecipes = new StaticFocusedRecipes<>(recipeCategory, recipes);
-		if (logic.showRecipes(focusedRecipes, checkedFocuses)) {
+		var focusedRecipes = StaticFocusedRecipes.create(recipeCategory, recipes, checkedFocuses);
+		if (logic.showRecipes(focusedRecipes)) {
 			open();
 		}
 	}

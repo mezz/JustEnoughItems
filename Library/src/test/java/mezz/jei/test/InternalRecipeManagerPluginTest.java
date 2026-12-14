@@ -36,6 +36,7 @@ import mezz.jei.library.load.registration.IngredientManagerBuilder;
 import mezz.jei.library.recipes.CraftingStationBuilder;
 import mezz.jei.library.recipes.InternalRecipeManagerPlugin;
 import mezz.jei.library.recipes.RecipeCategoriesLookup;
+import mezz.jei.library.recipes.RecipeLookup;
 import mezz.jei.library.recipes.RecipeManagerInternal;
 import mezz.jei.library.recipes.collect.RecipeIngredientRoleMap;
 import mezz.jei.library.recipes.collect.RecipeTypeDataMap;
@@ -168,6 +169,61 @@ public class InternalRecipeManagerPluginTest {
 				new RecipeCategoriesLookup(manager, ingredientManager).limitFocus(uses).includeHidden().get().toList());
 			assertEquals(List.of(dynamicCategory, betaCategory),
 				new RecipeCategoriesLookup(manager, ingredientManager).limitFocus(uses).limitTypes(List.of(beta, dynamic)).get().toList());
+		} finally {
+			manager.onRuntimeStopped();
+		}
+	}
+
+	@Test
+	void matchingRecipeFocusesFollowQueryOrderAcrossPlugins(@TempDir Path directory) {
+		IIngredientManagerInternal ingredientManager = createIngredientManager();
+		var disabled = ConfigFileWatcherSettings.clientDefaults().withEnabled(false);
+		var configManager = new ConfigManager("Matching recipe focuses test", disabled, disabled);
+		var sorting = configManager.createInMemorySortingConfig(Comparator.<String>naturalOrder(), true);
+		var codecHelper = new CodecHelper(ingredientManager, new FocusFactory(ingredientManager));
+		var editMode = new EditModeConfig(new EditModeConfig.FileSerializer(directory.resolve("blacklist.json"), RegistryAccess.EMPTY, codecHelper), ingredientManager);
+		var visibility = new IngredientVisibility(new IngredientBlacklistInternal(ingredientManager), new ClientToggleState(), editMode, ingredientManager);
+		var manager = new RecipeManagerInternal(
+			List.of(matchingCategory(RECIPE_TYPE)), ImmutableListMultimap.of(), ingredientManager,
+			ContextMap.EMPTY, new RecipeCategorySortingConfig(sorting), visibility
+		);
+		try {
+			manager.addRecipes(RECIPE_TYPE, List.of(FIRST_RECIPE, SECOND_RECIPE), ContextMap.EMPTY);
+			manager.addPlugins(List.of(new IRecipeManagerPlugin() {
+				@Override
+				public <V> List<IRecipeType<?>> getRecipeTypes(IFocus<V> focus) {
+					return List.of(RECIPE_TYPE);
+				}
+
+				@Override
+				public <T, V> List<T> getRecipes(IRecipeType<T> type, IFocus<V> focus) {
+					if (focus.getRole() == RecipeIngredientRole.CRAFTING_STATION) {
+						return List.of();
+					}
+					return getRecipes(type);
+				}
+
+				@Override
+				public <T> List<T> getRecipes(IRecipeType<T> type) {
+					if (type.equals(RECIPE_TYPE)) {
+						return List.of(type.getRecipeClass().cast(FIRST_RECIPE));
+					}
+					return List.of();
+				}
+			}));
+			var input = new Focus<>(RecipeIngredientRole.INPUT, typedIngredient(ingredientManager, INPUT));
+			var output = new Focus<>(RecipeIngredientRole.OUTPUT, typedIngredient(ingredientManager, CATALYST));
+			var unrelated = new Focus<>(RecipeIngredientRole.CRAFTING_STATION, typedIngredient(ingredientManager, CATALYST));
+			var lookup = new RecipeLookup<>(RECIPE_TYPE, manager, ingredientManager);
+			lookup.limitFocus(List.of(output, unrelated, input, input));
+
+			var matches = lookup.getWithMatchingFocuses();
+
+			assertEquals(List.of(FIRST_RECIPE, SECOND_RECIPE), List.copyOf(matches.keySet()));
+			assertEquals(List.of(RecipeIngredientRole.OUTPUT, RecipeIngredientRole.INPUT, RecipeIngredientRole.INPUT),
+				matches.get(FIRST_RECIPE).getAllFocuses().stream().map(IFocus::getRole).toList());
+			assertEquals(List.of(RecipeIngredientRole.INPUT, RecipeIngredientRole.INPUT),
+				matches.get(SECOND_RECIPE).getAllFocuses().stream().map(IFocus::getRole).toList());
 		} finally {
 			manager.onRuntimeStopped();
 		}

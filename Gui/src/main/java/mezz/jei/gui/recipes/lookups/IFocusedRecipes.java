@@ -9,5 +9,5 @@ public interface IFocusedRecipes<T> {
 	IRecipeCategory<T> getRecipeCategory();
 
 	@Unmodifiable
-	List<T> getRecipes();
+	List<RecipeWithFocuses<T>> getRecipes();
 }

@@ -84,6 +84,6 @@ public class RecipeGuiPaginationTest {
 			}
 		};
 		List<Integer> recipes = IntStream.range(0, recipeCount).boxed().toList();
-		return new SingleCategoryLookupState(new StaticFocusedRecipes<>(category, recipes), FocusGroup.EMPTY);
+		return new SingleCategoryLookupState(StaticFocusedRecipes.create(category, recipes, FocusGroup.EMPTY));
 	}
 }

@@ -9,15 +9,13 @@ import mezz.jei.common.util.MathUtil;
 import java.util.List;
 
 public class SingleCategoryLookupState implements ILookupState {
-	private final IFocusedRecipes<?> focusedRecipes;
-	private final IFocusGroup focusGroup;
+	private final StaticFocusedRecipes<?> focusedRecipes;
 	private int recipesPerPage = 1;
 	private final RecipeGuiScrollState scrollState = new RecipeGuiScrollState();
 	private int recipeIndex;
 
-	public SingleCategoryLookupState(IFocusedRecipes<?> focusedRecipes, IFocusGroup focusGroup) {
+	public SingleCategoryLookupState(StaticFocusedRecipes<?> focusedRecipes) {
 		this.focusedRecipes = focusedRecipes;
-		this.focusGroup = focusGroup;
 	}
 
 	@Override
@@ -58,7 +56,7 @@ public class SingleCategoryLookupState implements ILookupState {
 
 	@Override
 	public IFocusGroup getFocuses() {
-		return focusGroup;
+		return focusedRecipes.displayFocuses();
 	}
 
 	@Override

@@ -1,32 +1,26 @@
 package mezz.jei.gui.recipes.lookups;
 
+import com.google.common.base.Suppliers;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.IRecipeManager;
 import mezz.jei.api.recipe.category.IRecipeCategory;
-import org.jspecify.annotations.Nullable;
+import mezz.jei.common.recipes.IRecipeLookupInternal;
 import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 public class FocusedRecipes<T> implements IFocusedRecipes<T> {
-	private final IRecipeManager recipeManager;
 	private final IRecipeCategory<T> recipeCategory;
-	private final IFocusGroup focuses;
-
-	/**
-	 * List of recipes for the currently selected recipeClass
-	 */
-	private @Nullable List<T> recipes;
+	private final Supplier<List<RecipeWithFocuses<T>>> recipes;
 
 	public static <T> IFocusedRecipes<T> create(IFocusGroup focuses, IRecipeManager recipeManager, IRecipeCategory<T> recipeCategory) {
 		return new FocusedRecipes<>(focuses, recipeManager, recipeCategory);
 	}
 
 	private FocusedRecipes(IFocusGroup focuses, IRecipeManager recipeManager, IRecipeCategory<T> recipeCategory) {
-		this.focuses = focuses;
-		this.recipeManager = recipeManager;
 		this.recipeCategory = recipeCategory;
-		this.recipes = null;
+		this.recipes = Suppliers.memoize(() -> lookupRecipes(focuses, recipeManager, recipeCategory));
 	}
 
 	@Override
@@ -36,13 +30,22 @@ public class FocusedRecipes<T> implements IFocusedRecipes<T> {
 
 	@Override
 	@Unmodifiable
-	public List<T> getRecipes() {
-		if (recipes == null) {
-			recipes = recipeManager.createRecipeLookup(recipeCategory.getRecipeType())
-				.limitFocus(focuses.getAllFocuses())
-				.get()
+	public List<RecipeWithFocuses<T>> getRecipes() {
+		return recipes.get();
+	}
+
+	private static <T> List<RecipeWithFocuses<T>> lookupRecipes(IFocusGroup focuses, IRecipeManager recipeManager, IRecipeCategory<T> recipeCategory) {
+		var allFocuses = focuses.getAllFocuses();
+		var lookup = recipeManager.createRecipeLookup(recipeCategory.getRecipeType())
+			.limitFocus(allFocuses);
+		if (allFocuses.size() <= 1) {
+			return lookup.get()
+				.map(recipe -> new RecipeWithFocuses<>(recipe, focuses))
 				.toList();
 		}
-		return recipes;
+		var internalLookup = (IRecipeLookupInternal<T>) lookup;
+		return internalLookup.getWithMatchingFocuses().entrySet().stream()
+			.map(entry -> new RecipeWithFocuses<>(entry.getKey(), entry.getValue()))
+			.toList();
 	}
 }

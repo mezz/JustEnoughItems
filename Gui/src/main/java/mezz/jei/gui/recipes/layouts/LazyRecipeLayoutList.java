@@ -1,7 +1,6 @@
 package mezz.jei.gui.recipes.layouts;
 
 import mezz.jei.api.gui.IRecipeLayoutDrawable;
-import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.IRecipeManager;
 import mezz.jei.api.recipe.advanced.IRecipeButtonControllerFactory;
 import mezz.jei.api.recipe.category.IRecipeCategory;
@@ -19,6 +18,7 @@ import mezz.jei.gui.recipes.RecipeLayoutWithButtons;
 import mezz.jei.gui.recipes.RecipeSortUtil;
 import mezz.jei.gui.recipes.RecipesGui;
 import mezz.jei.gui.recipes.lookups.IFocusedRecipes;
+import mezz.jei.gui.recipes.lookups.RecipeWithFocuses;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import org.jspecify.annotations.Nullable;
 
@@ -36,10 +36,9 @@ public class LazyRecipeLayoutList<T> implements IRecipeLayoutList {
 	private final RecipeTransferService recipeTransferService;
 	private final IRecipeCategory<T> recipeCategory;
 	private final RecipesGui recipesGui;
-	private final IFocusGroup focusGroup;
 	private final List<IRecipeLayoutWithButtons<?>> results;
 	private final List<IRecipeLayoutWithButtons<?>> craftMissing;
-	private final Iterator<T> unsortedIterator;
+	private final Iterator<RecipeWithFocuses<T>> unsortedIterator;
 	private final int size;
 	private final @Nullable List<IRecipeLayoutWithButtons<?>> directLayouts;
 
@@ -53,8 +52,7 @@ public class LazyRecipeLayoutList<T> implements IRecipeLayoutList {
 		BookmarkList bookmarkList,
 		IRecipeManager recipeManager,
 		RecipeTransferService recipeTransferService,
-		RecipesGui recipesGui,
-		IFocusGroup focusGroup
+		RecipesGui recipesGui
 	) {
 		this.bookmarkList = bookmarkList;
 		boolean matchingBookmarks = recipeSorterStages.contains(RecipeSorterStage.BOOKMARKED);
@@ -62,12 +60,11 @@ public class LazyRecipeLayoutList<T> implements IRecipeLayoutList {
 		this.recipeManager = recipeManager;
 		this.recipeTransferService = recipeTransferService;
 		this.recipesGui = recipesGui;
-		this.focusGroup = focusGroup;
 		this.results = new ArrayList<>();
 		this.craftMissing = new ArrayList<>();
 		this.recipeCategory = selectedRecipes.getRecipeCategory();
 
-		List<T> recipes = selectedRecipes.getRecipes();
+		List<RecipeWithFocuses<T>> recipes = selectedRecipes.getRecipes();
 		this.size = recipes.size();
 
 		if (matchingCraftable && container != null) {
@@ -81,11 +78,11 @@ public class LazyRecipeLayoutList<T> implements IRecipeLayoutList {
 				// Sort recipe references without building layouts for off-screen bookmarks.
 				IRecipeType<T> recipeType = recipeCategory.getRecipeType();
 				recipes = new ArrayList<>(recipes);
-				recipes.sort(Comparator.comparing(recipe -> bookmarkList.getMatchingBookmark(recipeType, recipe) == null));
+				recipes.sort(Comparator.comparing(focusedRecipe -> bookmarkList.getMatchingBookmark(recipeType, focusedRecipe.recipe()) == null));
 			}
-			this.directLayouts = new LazyMappedList<>(recipes, recipe -> {
+			this.directLayouts = new LazyMappedList<>(recipes, focusedRecipe -> {
 				IIngredientManager ingredientManager = Internal.getJeiRuntime().getIngredientManager();
-				return createRecipeLayoutWithButtons(createRecipeLayout(recipe), ingredientManager, recipeManager.getRecipeButtonControllerFactories());
+				return createRecipeLayoutWithButtons(createRecipeLayout(focusedRecipe), ingredientManager, recipeManager.getRecipeButtonControllerFactories());
 			}, LAYOUT_CACHE_SIZE);
 			this.unsortedIterator = Collections.emptyIterator();
 			return;
@@ -93,17 +90,16 @@ public class LazyRecipeLayoutList<T> implements IRecipeLayoutList {
 		this.directLayouts = null;
 
 		if (matchingBookmarks) {
-			// if bookmarks go first, start by grabbing all the bookmarked elements, it's relatively cheap
 			IRecipeType<T> recipeType = recipeCategory.getRecipeType();
 			List<IRecipeButtonControllerFactory> recipeButtonControllerFactories = recipeManager.getRecipeButtonControllerFactories();
 
 			recipes = new ArrayList<>(recipes);
-			Iterator<T> iterator = recipes.iterator();
+			Iterator<RecipeWithFocuses<T>> iterator = recipes.iterator();
 			while (iterator.hasNext()) {
-				T recipe = iterator.next();
-				RecipeBookmark<T, ?> recipeBookmark = bookmarkList.getMatchingBookmark(recipeType, recipe);
+				RecipeWithFocuses<T> focusedRecipe = iterator.next();
+				RecipeBookmark<T, ?> recipeBookmark = bookmarkList.getMatchingBookmark(recipeType, focusedRecipe.recipe());
 				if (recipeBookmark != null) {
-					IRecipeLayoutDrawable<T> recipeLayout = recipeManager.createRecipeLayoutDrawableOrShowError(recipeCategory, recipe, focusGroup);
+					IRecipeLayoutDrawable<T> recipeLayout = createRecipeLayout(focusedRecipe);
 					IRecipeLayoutWithButtons<T> recipeLayoutWithButtons = RecipeLayoutWithButtons.create(recipeLayout, recipeBookmark, bookmarkList, recipesGui, recipeTransferService, recipeButtonControllerFactories);
 					results.add(recipeLayoutWithButtons);
 					iterator.remove();
@@ -114,8 +110,8 @@ public class LazyRecipeLayoutList<T> implements IRecipeLayoutList {
 		this.unsortedIterator = recipes.iterator();
 	}
 
-	private IRecipeLayoutDrawable<T> createRecipeLayout(T recipe) {
-		return recipeManager.createRecipeLayoutDrawableOrShowError(recipeCategory, recipe, focusGroup);
+	private IRecipeLayoutDrawable<T> createRecipeLayout(RecipeWithFocuses<T> focusedRecipe) {
+		return recipeManager.createRecipeLayoutDrawableOrShowError(recipeCategory, focusedRecipe.recipe(), focusedRecipe.focuses());
 	}
 
 	private IRecipeLayoutWithButtons<T> createRecipeLayoutWithButtons(
@@ -177,12 +173,11 @@ public class LazyRecipeLayoutList<T> implements IRecipeLayoutList {
 		List<IRecipeButtonControllerFactory> recipeButtonControllerFactories = recipeManager.getRecipeButtonControllerFactories();
 
 		while (unsortedIterator.hasNext()) {
-			T recipe = unsortedIterator.next();
-			IRecipeLayoutDrawable<T> recipeLayout = createRecipeLayout(recipe);
+			RecipeWithFocuses<T> focusedRecipe = unsortedIterator.next();
+			IRecipeLayoutDrawable<T> recipeLayout = createRecipeLayout(focusedRecipe);
 			IRecipeLayoutWithButtons<T> recipeLayoutWithButtons = createRecipeLayoutWithButtons(recipeLayout, ingredientManager, recipeButtonControllerFactories);
 
 			if (matchingCraftable) {
-				// if craftables go first, look for a 100% craftable element
 				int missingCountHint = recipeLayoutWithButtons.getMissingCountHint();
 				if (missingCountHint == 0) {
 					results.add(recipeLayoutWithButtons);
@@ -196,8 +191,6 @@ public class LazyRecipeLayoutList<T> implements IRecipeLayoutList {
 			}
 		}
 
-		// from here we're finished with calculating all the transfer handlers,
-		// just sort and add everything left to the results
 		if (!craftMissing.isEmpty()) {
 			craftMissing.sort(RecipeSortUtil.getComparator());
 			results.addAll(craftMissing);

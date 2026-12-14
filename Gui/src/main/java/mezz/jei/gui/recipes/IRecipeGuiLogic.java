@@ -8,7 +8,7 @@ import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.common.util.ImmutableSize2i;
 import mezz.jei.gui.bookmarks.BookmarkList;
 import mezz.jei.gui.elements.IScrollbarController;
-import mezz.jei.gui.recipes.lookups.IFocusedRecipes;
+import mezz.jei.gui.recipes.lookups.StaticFocusedRecipes;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import org.jspecify.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
@@ -57,7 +57,7 @@ public interface IRecipeGuiLogic extends IScrollbarController {
 
 	boolean showFocus(IFocusGroup focuses);
 
-	boolean showRecipes(IFocusedRecipes<?> recipes, IFocusGroup focuses);
+	boolean showRecipes(StaticFocusedRecipes<?> recipes);
 
 	boolean back();
 

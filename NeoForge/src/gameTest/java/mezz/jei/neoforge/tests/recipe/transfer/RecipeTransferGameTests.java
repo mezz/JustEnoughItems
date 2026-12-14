@@ -2802,6 +2802,20 @@ public final class RecipeTransferGameTests {
 
 	@GameTest
 	@EmptyTemplate
+	@TestHolder(description = "The player's crafting grid rejects a layout with no input slots.")
+	public static void rejectsPlayerCraftingLayoutWithoutInputs(RecipeTransferTestHelper helper) {
+		var recipe = new TransferRecipe<>(craftingTableRecipe().recipe(), List.of());
+		var menu = helper.openMenu(
+			(containerId, inventory) -> inventory.player.inventoryMenu,
+			new ItemStack(Items.OAK_PLANKS, 4)
+		);
+		var result = helper.transfer(RecipeTypes.CRAFTING, recipe, menu, false);
+		helper.assertFailedTransfer(result, helper::getCraftingGridSlots, RecipeTransferErrorInternal.class);
+		helper.succeed();
+	}
+
+	@GameTest
+	@EmptyTemplate
 	@TestHolder(description = "Rejects crafting recipes that do not fit in the player's 2x2 grid.")
 	public static void rejectsTooLargePlayerCraftingRecipe(RecipeTransferTestHelper helper) {
 		// Setup: a recipe uses a 3x3-only slot, but the target menu is the player's 2x2 grid.

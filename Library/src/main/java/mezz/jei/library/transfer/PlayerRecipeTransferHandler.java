@@ -64,11 +64,9 @@ public class PlayerRecipeTransferHandler implements IRecipeTransferHandler<Inven
 		}
 
 		List<IRecipeSlotView> slotViews = recipeSlotsView.getSlotViews(RecipeIngredientRole.INPUT);
-		if (!validateIngredientsOutsidePlayerGridAreEmpty(slotViews)) {
-			Component tooltipMessage = Component.translatable(
-				"jei.tooltip.error.recipe.transfer.too.large.player.inventory"
-			);
-			return this.handlerHelper.createUserErrorWithTooltip(tooltipMessage);
+		IRecipeTransferError inputError = validateInputs(slotViews);
+		if (inputError != null) {
+			return inputError;
 		}
 
 		// filter the crafting table input slots to player inventory input slots
@@ -86,11 +84,9 @@ public class PlayerRecipeTransferHandler implements IRecipeTransferHandler<Inven
 		}
 
 		List<IRecipeSlotView> slotViews = context.getRecipeSlots().getSlotViews(RecipeIngredientRole.INPUT);
-		if (!validateIngredientsOutsidePlayerGridAreEmpty(slotViews)) {
-			Component tooltipMessage = Component.translatable(
-				"jei.tooltip.error.recipe.transfer.too.large.player.inventory"
-			);
-			return this.handlerHelper.createUserErrorWithTooltip(tooltipMessage);
+		IRecipeTransferError inputError = validateInputs(slotViews);
+		if (inputError != null) {
+			return inputError;
 		}
 
 		List<IRecipeSlotView> filteredSlotViews = filterSlots(slotViews);
@@ -99,21 +95,23 @@ public class PlayerRecipeTransferHandler implements IRecipeTransferHandler<Inven
 		return this.handler.transferRecipe(filteredContext, doTransfer);
 	}
 
-	private static boolean validateIngredientsOutsidePlayerGridAreEmpty(List<IRecipeSlotView> slotViews) {
-		int bound = slotViews.size();
-		for (int i = 0; i < bound; i++) {
-			if (!PLAYER_INV_INDEXES.contains(i)) {
-				IRecipeSlotView slotView = slotViews.get(i);
-				if (!slotView.isEmpty()) {
-					return false;
-				}
+	@Nullable
+	private IRecipeTransferError validateInputs(List<IRecipeSlotView> slotViews) {
+		if (slotViews.stream().allMatch(IRecipeSlotView::isEmpty)) {
+			return handlerHelper.createInternalError();
+		}
+		for (int i = 0; i < slotViews.size(); i++) {
+			if (!PLAYER_INV_INDEXES.contains(i) && !slotViews.get(i).isEmpty()) {
+				Component message = Component.translatable("jei.tooltip.error.recipe.transfer.too.large.player.inventory");
+				return handlerHelper.createUserErrorWithTooltip(message);
 			}
 		}
-		return true;
+		return null;
 	}
 
 	private static List<IRecipeSlotView> filterSlots(List<IRecipeSlotView> slotViews) {
 		return PLAYER_INV_INDEXES.intStream()
+			.filter(index -> index < slotViews.size())
 			.mapToObj(slotViews::get)
 			.toList();
 	}
