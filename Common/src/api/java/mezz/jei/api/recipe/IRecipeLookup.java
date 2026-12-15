@@ -2,14 +2,15 @@ package mezz.jei.api.recipe;
 
 import mezz.jei.api.recipe.types.IRecipeType;
 import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.Collection;
+import java.util.Map;
 import java.util.stream.Stream;
 
 /**
- * This is a helper class for looking up recipes.
- * Create one with {@link IRecipeManager#createRecipeLookup(IRecipeType)},
- * then set its properties and call {@link #get()} to get the results.
+ * A recipe query for a single {@link IRecipeType}.
+ * Create one with {@link IRecipeManager#createRecipeLookup(IRecipeType)}.
  *
  * @since 9.5.0
  */
@@ -36,4 +37,15 @@ public interface IRecipeLookup<R> {
 	 * @since 9.5.0
 	 */
 	Stream<R> get();
+
+	/**
+	 * Finds recipes and the query focuses that matched each one.
+	 *
+	 * @return an unmodifiable map in the same recipe order as {@link #get()}. Each focus group follows
+	 *         the order supplied to {@link #limitFocus(Collection)} and is empty for an unfocused lookup.
+	 *
+	 * @since 32.5.0
+	 */
+	@Unmodifiable
+	Map<R, IFocusGroup> getWithMatchingFocuses();
 }

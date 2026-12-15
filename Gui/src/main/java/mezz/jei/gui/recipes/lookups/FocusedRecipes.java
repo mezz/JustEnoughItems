@@ -4,7 +4,6 @@ import com.google.common.base.Suppliers;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.IRecipeManager;
 import mezz.jei.api.recipe.category.IRecipeCategory;
-import mezz.jei.common.recipes.IRecipeLookupInternal;
 import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.List;
@@ -43,8 +42,7 @@ public class FocusedRecipes<T> implements IFocusedRecipes<T> {
 				.map(recipe -> new RecipeWithFocuses<>(recipe, focuses))
 				.toList();
 		}
-		var internalLookup = (IRecipeLookupInternal<T>) lookup;
-		return internalLookup.getWithMatchingFocuses().entrySet().stream()
+		return lookup.getWithMatchingFocuses().entrySet().stream()
 			.map(entry -> new RecipeWithFocuses<>(entry.getKey(), entry.getValue()))
 			.toList();
 	}

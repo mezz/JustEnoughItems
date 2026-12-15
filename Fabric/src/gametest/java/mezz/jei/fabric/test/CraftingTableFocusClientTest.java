@@ -3,6 +3,7 @@ package mezz.jei.fabric.test;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.recipe.IFocusGroup;
+import mezz.jei.api.recipe.IRecipeLookup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.common.Internal;
 import mezz.jei.common.transfer.RecipeTransferService;
@@ -15,8 +16,10 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.FireworkStarFadeRecipe;
 import net.minecraft.world.item.crafting.FireworkStarRecipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 
 import java.util.List;
 import java.util.Set;
@@ -35,6 +38,10 @@ final class CraftingTableFocusClientTest {
 		var focuses = factory.createFocusGroup(List.of(station, unrelated, input));
 
 		var manager = runtime.getRecipeManager();
+		var lookup = manager.createRecipeLookup(RecipeTypes.CRAFTING);
+		assertPublicLookup(lookup, List.of(), true);
+		assertPublicLookup(lookup.limitFocus(List.of(input)), List.of(RecipeIngredientRole.INPUT), false);
+
 		var selected = FocusedRecipes.create(focuses, manager, manager.getRecipeCategory(RecipeTypes.CRAFTING));
 		var gui = runtime.getGuiRuntime();
 		var layouts = IRecipeLayoutList.create(Set.of(), null, selected,
@@ -74,6 +81,21 @@ final class CraftingTableFocusClientTest {
 		if (!foundCrafter || !foundStar || !foundFade) {
 			throw new AssertionError("The crafting table lookup must include the crafter and both firework star recipe types");
 		}
+	}
+
+	private static void assertPublicLookup(IRecipeLookup<RecipeHolder<CraftingRecipe>> lookup, List<RecipeIngredientRole> expectedRoles, boolean expectFireworkStars) {
+		var matches = lookup.getWithMatchingFocuses();
+		var recipes = lookup.get().toList();
+		if (!List.copyOf(matches.keySet()).equals(recipes)) {
+			throw new AssertionError("A lookup with " + expectedRoles + " must return the same recipes in the same order from both methods");
+		}
+		if (recipes.stream().noneMatch(recipe -> recipe.id().identifier().equals(Identifier.withDefaultNamespace("crafter")))) {
+			throw new AssertionError("Expected the crafter in the lookup with " + expectedRoles);
+		}
+		if (recipes.stream().anyMatch(recipe -> recipe.value() instanceof FireworkStarRecipe) != expectFireworkStars) {
+			throw new AssertionError("Firework star recipes should appear in the unfocused lookup and drop out when the crafting table is an input");
+		}
+		matches.values().forEach(group -> assertCraftingTableFocuses(group, expectedRoles));
 	}
 
 	private static void assertCraftingTableFocuses(IFocusGroup group, List<RecipeIngredientRole> expectedRoles) {

@@ -214,8 +214,8 @@ public class InternalRecipeManagerPluginTest {
 			var input = new Focus<>(RecipeIngredientRole.INPUT, typedIngredient(ingredientManager, INPUT));
 			var output = new Focus<>(RecipeIngredientRole.OUTPUT, typedIngredient(ingredientManager, CATALYST));
 			var unrelated = new Focus<>(RecipeIngredientRole.CRAFTING_STATION, typedIngredient(ingredientManager, CATALYST));
-			var lookup = new RecipeLookup<>(RECIPE_TYPE, manager, ingredientManager);
-			lookup.limitFocus(List.of(output, unrelated, input, input));
+			var lookup = new RecipeLookup<>(RECIPE_TYPE, manager, ingredientManager)
+				.limitFocus(List.of(output, unrelated, input, input));
 
 			var matches = lookup.getWithMatchingFocuses();
 

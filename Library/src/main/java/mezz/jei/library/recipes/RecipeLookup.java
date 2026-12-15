@@ -5,7 +5,6 @@ import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.IRecipeLookup;
 import mezz.jei.api.recipe.types.IRecipeType;
 import mezz.jei.api.runtime.IIngredientManager;
-import mezz.jei.common.recipes.IRecipeLookupInternal;
 import mezz.jei.library.focus.FocusGroup;
 
 import java.util.Collection;
@@ -18,7 +17,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 
-public class RecipeLookup<R> implements IRecipeLookupInternal<R> {
+public class RecipeLookup<R> implements IRecipeLookup<R> {
 	private final IRecipeType<R> recipeType;
 	private final RecipeManagerInternal recipeManager;
 	private final IIngredientManager ingredientManager;
