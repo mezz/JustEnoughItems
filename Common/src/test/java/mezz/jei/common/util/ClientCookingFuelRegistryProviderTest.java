@@ -81,6 +81,47 @@ class ClientCookingFuelRegistryProviderTest {
 		assertSame(LootTable.EMPTY, registryProvider.get(lootTableKey).orElseThrow().value());
 	}
 
+	@Test
+	void suppliesFuelProvidersWhenEnchantmentRegistryIsEmpty() {
+		HolderLookup.Provider vanillaConnection = createConnectionRegistries();
+		var emptyEnchantments = new RegistrySetBuilder()
+			.add(Registries.ENCHANTMENT, context -> {})
+			.build(RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY))
+			.lookupOrThrow(Registries.ENCHANTMENT);
+		HolderLookup.Provider connectionRegistries = HolderLookup.Provider.create(Stream.concat(
+			vanillaConnection.listRegistries().filter(lookup -> !lookup.key().equals(Registries.ENCHANTMENT)),
+			Stream.of(emptyEnchantments)
+		));
+
+		HolderLookup.Provider registryProvider = ClientCookingFuelRegistryProvider.create(connectionRegistries);
+
+		assertTrue(registryProvider.get(ContextIntProviders.COOKING_TIME_COAL).isPresent());
+		assertTrue(registryProvider.get(ContextFloatProviders.COOKING_DEFAULT_SPEED_MULTIPLIER).isPresent());
+		assertTrue(registryProvider.get(LootPredicates.FAST_FURNACE).isPresent());
+		assertFalse(registryProvider.get(LootPredicates.TOOL_CAN_SILK_TOUCH).isPresent());
+		assertFalse(registryProvider.lookup(Registries.LOOT_TABLE).isPresent());
+		assertFalse(registryProvider.lookup(Registries.ADVANCEMENT).isPresent());
+		assertFalse(registryProvider.lookup(Registries.RECIPE).isPresent());
+	}
+
+	@Test
+	void suppliesFuelProvidersWhenEnchantmentRegistryIsAbsent() {
+		HolderLookup.Provider vanillaConnection = createConnectionRegistries();
+		HolderLookup.Provider connectionRegistries = HolderLookup.Provider.create(
+			vanillaConnection.listRegistries().filter(lookup -> !lookup.key().equals(Registries.ENCHANTMENT))
+		);
+
+		HolderLookup.Provider registryProvider = ClientCookingFuelRegistryProvider.create(connectionRegistries);
+
+		assertTrue(registryProvider.get(ContextIntProviders.COOKING_TIME_COAL).isPresent());
+		assertTrue(registryProvider.get(ContextFloatProviders.COOKING_DEFAULT_SPEED_MULTIPLIER).isPresent());
+		assertTrue(registryProvider.get(LootPredicates.FAST_FURNACE).isPresent());
+		assertFalse(registryProvider.get(LootPredicates.TOOL_CAN_SILK_TOUCH).isPresent());
+		assertFalse(registryProvider.lookup(Registries.LOOT_TABLE).isPresent());
+		assertFalse(registryProvider.lookup(Registries.ADVANCEMENT).isPresent());
+		assertFalse(registryProvider.lookup(Registries.RECIPE).isPresent());
+	}
+
 	private static HolderLookup.Provider createConnectionRegistries() {
 		HolderLookup.Provider staticRegistries = RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
 		HolderLookup.Provider worldRegistries = VanillaRegistries.createWorldLookup();
