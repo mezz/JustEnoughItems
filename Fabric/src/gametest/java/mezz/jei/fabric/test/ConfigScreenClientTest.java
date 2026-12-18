@@ -5,6 +5,7 @@ import mezz.jei.api.constants.ModIds;
 import mezz.jei.api.gui.placement.HorizontalAlignment;
 import mezz.jei.api.gui.placement.VerticalAlignment;
 import mezz.jei.common.Internal;
+import mezz.jei.common.config.HistoryDisplayMode;
 import mezz.jei.common.config.IIngredientGridConfig;
 import mezz.jei.common.platform.Services;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -46,6 +47,7 @@ final class ConfigScreenClientTest {
 		var clientConfig = clientConfigs.getClientConfig();
 		Map<Object, String> valueCategories = new IdentityHashMap<>();
 		Map<IConfigValue<?>, List<List<String>>> valuePaths = new IdentityHashMap<>();
+		List<IConfigScreenValue<?>> history = new ArrayList<>();
 		Set<IConfigValue<?>> visibleConfigValues = Collections.newSetFromMap(new IdentityHashMap<>());
 		List<String> problems = new ArrayList<>();
 		for (var category : model.getCategories()) {
@@ -59,6 +61,9 @@ final class ConfigScreenClientTest {
 					.map(ConfigValueCategoryPath.Category::name)
 					.forEach(path::add);
 				value.getConfigValue().ifPresent(configValue -> valuePaths.computeIfAbsent(configValue, ignored -> new ArrayList<>()).add(List.copyOf(path)));
+				if (path.equals(List.of("lists", "history"))) {
+					history.add(value);
+				}
 				String previousCategory = valueCategories.putIfAbsent(value.getIdentityKey(), category.getName());
 				if (previousCategory != null && value.getIdentityKey() != clientConfig.hideIngredientsWhenNotSearching()) {
 					problems.add(value.getLocalizationKey() + " appears in both " + previousCategory + " and " + category.getName());
@@ -88,6 +93,18 @@ final class ConfigScreenClientTest {
 			.filter(widget -> widget.getConfigValue().getName().equals("bookmarkPreviewMode")).toList();
 		if (previewControls.size() != 1 || previewControls.getFirst().getConfigValue().getEditorMetadata().getAllValidValues().orElseThrow().size() != 3) {
 			problems.add("Expected one three-state bookmark preview control");
+		}
+		if (history.size() != 3 ||
+			history.getFirst().getIdentityKey() != clientConfig.lookupHistoryEnabled() ||
+			history.get(1).getIdentityKey() != clientConfig.lookupHistoryDisplayMode() ||
+			history.get(2).getIdentityKey() != clientConfig.lookupHistoryDisplaySide()
+		) {
+			problems.add("Expected the visibility toggle, display mode and side in Lists > Lookup History");
+		} else {
+			var modes = history.get(1).getEditorMetadata().getAllValidValues().orElseThrow();
+			if (!modes.equals(List.of(HistoryDisplayMode.SINGLE_PAGE, HistoryDisplayMode.FULL_HISTORY))) {
+				problems.add("The history display mode must offer Single Page and Full History");
+			}
 		}
 		for (String list : List.of("ingredientList", "bookmarkList")) {
 			String key = "jei.config.client." + list + ".alignment";
@@ -119,9 +136,8 @@ final class ConfigScreenClientTest {
 				filterConfig.searchShortModNames(), filterConfig.searchIngredientAliases()
 			),
 			List.of("recipes", "lookups"), List.of(clientConfig.lookupFluidContentsEnabled(), clientConfig.lookupBlockTagsEnabled()),
-			List.of("recipes", "lookups", "history"), List.of(
-				clientConfig.lookupHistoryEnabled(), clientConfig.maxLookupHistoryRows(), clientConfig.maxLookupHistoryColumns(),
-				clientConfig.maxLookupHistoryIngredients(), clientConfig.lookupHistoryDisplaySide()
+			List.of("lists", "history", "sizeAndStorage"), List.of(
+				clientConfig.maxLookupHistoryRows(), clientConfig.maxLookupHistoryColumns(), clientConfig.maxLookupHistoryIngredients()
 			),
 			List.of("advanced"), List.of(
 				clientConfig.catchRenderErrorsEnabled(), clientConfig.recipeSyncWarningEnabled()
@@ -189,7 +205,7 @@ final class ConfigScreenClientTest {
 	}
 
 	private static void captureOrganizedCategories(ClientGameTestContext context, String screenshotName) {
-		for (String categoryName : List.of("recipes", "input", "cheating", "ingredientList", "search", "search.completion", "search.matching", "lookups", "advanced")) {
+		for (String categoryName : List.of("recipes", "input", "cheating", "ingredientList", "lookupHistory", "search", "search.completion", "search.matching", "lookups", "advanced")) {
 			context.runOnClient(client -> {
 				Screen screen = Objects.requireNonNull(client.gui.screen());
 				ConfigScreenModel model = getScreenModel(screen);

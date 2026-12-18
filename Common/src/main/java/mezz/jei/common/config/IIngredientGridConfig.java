@@ -25,5 +25,13 @@ public interface IIngredientGridConfig {
 
 	IConfigValue<IngredientGridNavigationMode> navigationMode();
 
+	default boolean isSinglePage() {
+		return false;
+	}
+
+	default boolean usesScrollbar() {
+		return !isSinglePage() && navigationMode().get().usesScrollbar();
+	}
+
 	IConfigValue<Boolean> shrinkToFit();
 }

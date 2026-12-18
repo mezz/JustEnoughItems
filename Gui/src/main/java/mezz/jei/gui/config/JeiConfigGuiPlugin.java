@@ -99,6 +99,7 @@ public class JeiConfigGuiPlugin implements IConfigGuiPlugin {
 			.addDefault(config.searchCompletionEnabled())
 			.addAdditional(values.bookmarkPreview())
 			.addAdditional(config.searchBarPosition())
+			.addAdditional(config.lookupHistoryDisplayMode())
 			.addAdditional(config.maxLookupHistoryRows())
 			.addAdditional(config.ingredientSorterStages())
 			.build());
@@ -163,6 +164,15 @@ public class JeiConfigGuiPlugin implements IConfigGuiPlugin {
 		bookmarkList.getValueBuilder(clientConfig.bookmarkTooltipPreviewEnabled()).hide();
 		bookmarkList.getValueBuilder(clientConfig.holdShiftToShowBookmarkTooltipFeaturesEnabled()).hide();
 
+		IConfigScreenCategoryBuilder history = addNestedCategory(lists, "history", "jei.config.client.lookupHistory")
+			.addValue(clientConfig.lookupHistoryEnabled())
+			.addValue(clientConfig.lookupHistoryDisplayMode())
+			.addValue(clientConfig.lookupHistoryDisplaySide());
+		addNestedCategory(history, "sizeAndStorage", "jei.config.client.lookupHistory.sizeAndStorage")
+			.addValue(clientConfig.maxLookupHistoryRows())
+			.addValue(clientConfig.maxLookupHistoryColumns())
+			.addValue(clientConfig.maxLookupHistoryIngredients());
+
 		configureSearchValues(screenBuilder.addCategory("search"), clientConfigs);
 
 		IConfigScreenCategoryBuilder recipes = screenBuilder.addCategory("recipes");
@@ -175,18 +185,10 @@ public class JeiConfigGuiPlugin implements IConfigGuiPlugin {
 				clientConfig.showTagBadges(),
 				clientConfig.showListBadges()
 			));
-		IConfigScreenCategoryBuilder lookups = addNestedCategory(recipes, "lookups", "jei.config.client.lookups")
+		addNestedCategory(recipes, "lookups", "jei.config.client.lookups")
 			.addValues(List.of(
 				clientConfig.lookupFluidContentsEnabled(),
 				clientConfig.lookupBlockTagsEnabled()
-			));
-		addNestedCategory(lookups, "history", "jei.config.client.lookupHistory")
-			.addValues(List.of(
-				clientConfig.lookupHistoryEnabled(),
-				clientConfig.maxLookupHistoryRows(),
-				clientConfig.maxLookupHistoryColumns(),
-				clientConfig.maxLookupHistoryIngredients(),
-				clientConfig.lookupHistoryDisplaySide()
 			));
 		IConfigScreenCategoryBuilder recipeCategorySorting = addNestedCategory(recipes, "recipeCategorySorting", "jei.config.client.recipeCategorySorting")
 			.addValues(List.of(

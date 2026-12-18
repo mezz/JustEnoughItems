@@ -6,6 +6,7 @@ import mezz.jei.common.config.BookmarkAddPosition;
 import mezz.jei.common.config.ClientConfigs;
 import mezz.jei.common.config.DebugConfig;
 import mezz.jei.common.config.GiveMode;
+import mezz.jei.common.config.HistoryDisplayMode;
 import mezz.jei.common.config.HistoryDisplaySide;
 import mezz.jei.common.config.IClientConfig;
 import mezz.jei.common.config.IIngredientFilterConfig;
@@ -22,6 +23,8 @@ import net.mezzdev.config.api.sorting.ISortingConfig;
 import net.mezzdev.config.file.ConfigFileWatcherSettings;
 import net.mezzdev.config.file.ConfigFileUtil;
 import net.mezzdev.config.file.ConfigManager;
+import net.mezzdev.config.file.ConfigSerializer;
+import net.mezzdev.config.schema.ConfigSchema;
 import net.mezzdev.config.schema.ConfigSchemaBuilder;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -103,6 +106,60 @@ public class ClientConfigMigrationTest {
 		assertEquals(expectedColumns, configs.getClientConfig().maxLookupHistoryColumns().get());
 		assertEquals(3, configs.getClientConfig().maxLookupHistoryRows().get());
 		assertEquals(4, configs.getIngredientListConfig().maxColumns().get());
+	}
+
+	@Test
+	public void hiddenHistoryRetainsItsDisplayModeAfterReload(@TempDir Path tempDir) throws IOException {
+		ConfigFileWatcherSettings disabledWatcher = ConfigFileWatcherSettings.clientDefaults().withEnabled(false);
+		ConfigManager manager = new ConfigManager("JEI History Display Test", disabledWatcher, disabledWatcher);
+		ClientConfigs configs = new ClientConfigs(
+			new ConfigSchemaBuilder("jei", tempDir.resolve("client.ini"), "jei.config.client", manager),
+			false,
+			manager.createInMemorySortingConfig(Comparator.naturalOrder(), true)
+		);
+		IClientConfig client = configs.getClientConfig();
+		client.lookupHistoryEnabled().set(true);
+		client.lookupHistoryDisplayMode().set(HistoryDisplayMode.SINGLE_PAGE);
+		client.lookupHistoryEnabled().set(false);
+
+		// Write a separate snapshot so the reload does not race MezzConfig's delayed save.
+		Path snapshot = tempDir.resolve("snapshot.ini");
+		ConfigSchema schema = (ConfigSchema) manager.getSchemas().iterator().next();
+		ConfigSerializer.save(snapshot, schema.getCategories(), ConfigSerializer.Settings.withLiteralComments(List.of()));
+		ConfigManager reloadedManager = new ConfigManager("Reloaded JEI History Display Test", disabledWatcher, disabledWatcher);
+		ClientConfigs reloaded = new ClientConfigs(
+			new ConfigSchemaBuilder("jei", snapshot, "jei.config.client", reloadedManager),
+			false,
+			reloadedManager.createInMemorySortingConfig(Comparator.naturalOrder(), true)
+		);
+
+		assertFalse(reloaded.getClientConfig().lookupHistoryEnabled().get());
+		assertEquals(HistoryDisplayMode.SINGLE_PAGE, reloaded.getClientConfig().lookupHistoryDisplayMode().get());
+	}
+
+	@Test
+	public void lookupHistoryMinimumIsIndependentOfGridSize(@TempDir Path tempDir) throws IOException {
+		Path configFile = tempDir.resolve("jei-client.ini");
+		Files.writeString(configFile, """
+			[lookups]
+			enabled = true
+			maxIngredients = 10
+			""");
+		ConfigFileWatcherSettings disabledWatcher = ConfigFileWatcherSettings.clientDefaults().withEnabled(false);
+		ConfigManager manager = new ConfigManager("JEI History Capacity Test", disabledWatcher, disabledWatcher);
+		ClientConfigs configs = new ClientConfigs(
+			new ConfigSchemaBuilder("jei", configFile, "jei.config.client", manager),
+			false,
+			manager.createInMemorySortingConfig(Comparator.naturalOrder(), true)
+		);
+		IClientConfig config = configs.getClientConfig();
+
+		assertTrue(config.lookupHistoryEnabled().get());
+		assertEquals(HistoryDisplayMode.FULL_HISTORY, config.lookupHistoryDisplayMode().get());
+		assertEquals(10, config.maxLookupHistoryIngredients().get());
+		config.maxLookupHistoryRows().set(7);
+		config.maxLookupHistoryColumns().set(100);
+		assertEquals(10, config.maxLookupHistoryIngredients().get());
 	}
 
 	@ParameterizedTest

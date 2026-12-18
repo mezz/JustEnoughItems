@@ -85,6 +85,9 @@ public final class IngredientGridScrollController {
 	}
 
 	public boolean canScroll() {
+		if (gridConfig.isSinglePage()) {
+			return false;
+		}
 		if (isSmoothScrolling()) {
 			return getHiddenScrollPixels() > 0;
 		}

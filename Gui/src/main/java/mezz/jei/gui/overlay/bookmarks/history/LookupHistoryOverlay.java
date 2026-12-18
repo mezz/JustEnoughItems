@@ -86,7 +86,7 @@ public class LookupHistoryOverlay implements IRecipeFocusSource, ILookupHistoryO
 		return LookupHistoryOverlayLayout.getDisplayHeight(
 			historyListConfig.maxRows().get(),
 			historyListConfig.backgroundStyle().get().isEnabled(),
-			historyListConfig.navigationMode().get().usesScrollbar()
+			historyListConfig.isSinglePage() || historyListConfig.usesScrollbar()
 		);
 	}
 

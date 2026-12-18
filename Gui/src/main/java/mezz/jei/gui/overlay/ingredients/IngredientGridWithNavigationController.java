@@ -37,6 +37,7 @@ import java.util.function.BooleanSupplier;
 public class IngredientGridWithNavigationController implements IPaged, IInputTarget, IScrollbarController {
 	private final IngredientGridPageState pageState = new IngredientGridPageState();
 	private final IngredientGridScrollController scrollController;
+	private boolean wasSinglePage;
 	private final IIngredientGridSource ingredientSource;
 	private final IIngredientGrid ingredientGrid;
 	private final IIngredientGridConfig gridConfig;
@@ -85,6 +86,14 @@ public class IngredientGridWithNavigationController implements IPaged, IInputTar
 	}
 
 	public void updateLayoutKeepingPageAnchorVisible(@Nullable IElement<?> pageAnchorElement) {
+		boolean singlePage = gridConfig.isSinglePage();
+		boolean resetPosition = singlePage || wasSinglePage;
+		wasSinglePage = singlePage;
+		if (resetPosition) {
+			// Keep the newest entries visible and discard the old scroll position when restoring navigation.
+			updateLayoutToFirstPage();
+			return;
+		}
 		if (usesScrollbar()) {
 			this.scrollController.updateLayoutKeepingScrollAnchorVisible(pageAnchorElement);
 		} else {
@@ -236,6 +245,9 @@ public class IngredientGridWithNavigationController implements IPaged, IInputTar
 
 	@Override
 	public int getPageCount() {
+		if (gridConfig.isSinglePage()) {
+			return 1;
+		}
 		if (usesScrollbar()) {
 			return this.scrollController.getHiddenScrollRows() + 1;
 		}
@@ -289,8 +301,7 @@ public class IngredientGridWithNavigationController implements IPaged, IInputTar
 	}
 
 	public boolean usesScrollbar() {
-		return this.gridConfig.navigationMode().get()
-			.usesScrollbar();
+		return this.gridConfig.usesScrollbar();
 	}
 
 	public boolean canScroll() {

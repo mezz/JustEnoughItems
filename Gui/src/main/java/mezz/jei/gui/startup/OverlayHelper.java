@@ -99,7 +99,8 @@ public final class OverlayHelper {
 		IIngredientGridConfig lookupHistoryGridConfig = new LookupHistoryGridConfig(
 			ingredientGridConfig,
 			clientConfig.maxLookupHistoryRows(),
-			clientConfig.maxLookupHistoryColumns()
+			clientConfig.maxLookupHistoryColumns(),
+			clientConfig.lookupHistoryDisplayMode()
 		);
 		IngredientGridWithNavigation lookupHistoryGridNavigation = createIngredientGridWithNavigation(
 			"IngredientListLookupHistory",
@@ -177,7 +178,8 @@ public final class OverlayHelper {
 		IIngredientGridConfig lookupHistoryGridConfig = new LookupHistoryGridConfig(
 			bookmarkListConfig,
 			clientConfig.maxLookupHistoryRows(),
-			clientConfig.maxLookupHistoryColumns()
+			clientConfig.maxLookupHistoryColumns(),
+			clientConfig.lookupHistoryDisplayMode()
 		);
 		IngredientGridWithNavigation lookupHistoryGridNavigation = createIngredientGridWithNavigation(
 			"BookmarkLookupHistory",

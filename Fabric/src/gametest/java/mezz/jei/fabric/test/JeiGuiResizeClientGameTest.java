@@ -3,6 +3,7 @@ package mezz.jei.fabric.test;
 import com.mojang.blaze3d.platform.InputConstants;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.common.Internal;
+import mezz.jei.common.config.HistoryDisplayMode;
 import mezz.jei.common.config.HistoryDisplaySide;
 import mezz.jei.common.config.IClientConfig;
 import mezz.jei.common.config.IIngredientGridConfig;
@@ -123,15 +124,19 @@ public class JeiGuiResizeClientGameTest extends InventoryOverlayClientGameTest {
 		return new ReflectionUtil().getFieldWithClass(overlay, LookupHistoryOverlay.class).findFirst().orElseThrow();
 	}
 
+	private static IngredientGridWithNavigation historyContents(boolean bookmarks) {
+		return new ReflectionUtil().getFieldWithClass(historyOverlay(bookmarks), IngredientGridWithNavigation.class).findFirst().orElseThrow();
+	}
+
 	private static IngredientGrid historyGrid(boolean bookmarks) {
-		IngredientGridWithNavigation contents = new ReflectionUtil().getFieldWithClass(historyOverlay(bookmarks), IngredientGridWithNavigation.class).findFirst().orElseThrow();
-		return new ReflectionUtil().getFieldWithClass(contents, IngredientGrid.class).findFirst().orElseThrow();
+		return new ReflectionUtil().getFieldWithClass(historyContents(bookmarks), IngredientGrid.class).findFirst().orElseThrow();
 	}
 
 	private static void assertHistoryResize(ClientGameTestContext context, List<Runnable> cleanup) {
 		context.runOnClient(client -> {
 			IClientConfig config = Internal.getClientConfigs().getClientConfig();
 			set(cleanup, config.lookupHistoryEnabled(), true);
+			set(cleanup, config.lookupHistoryDisplayMode(), HistoryDisplayMode.FULL_HISTORY);
 			set(cleanup, config.maxLookupHistoryIngredients(), 100);
 			LookupHistory history = (LookupHistory) historyOverlay(true).getLookupHistory();
 			BookmarkList bookmarks = ((BookmarkOverlay) Internal.getJeiRuntime().getBookmarkOverlay()).getBookmarkList();
@@ -168,6 +173,9 @@ public class JeiGuiResizeClientGameTest extends InventoryOverlayClientGameTest {
 					});
 					// The new layout can have the same dimensions at a different position.
 					ScreenRenderTracker.awaitNextFrame(context);
+					if (backgroundStyle == IngredientGridBackgroundStyle.NONE) {
+						assertSinglePageHistory(context, bookmarks);
+					}
 					if (ownerVisible && ownerRows == 6) {
 						assertOwnerResizeLeavesHistoryIndependent(context, bookmarks, background);
 					}
@@ -175,6 +183,40 @@ public class JeiGuiResizeClientGameTest extends InventoryOverlayClientGameTest {
 				}
 			}
 		}
+	}
+
+	private static void assertSinglePageHistory(ClientGameTestContext context, boolean bookmarks) {
+		context.runOnClient(client -> {
+			check(historyContents(bookmarks).getPageDelegate().nextPage(), "Expected more than one page of history");
+			var config = Internal.getClientConfigs().getClientConfig();
+			config.maxLookupHistoryRows().set(1);
+			config.lookupHistoryDisplayMode().set(HistoryDisplayMode.SINGLE_PAGE);
+		});
+		ScreenRenderTracker.awaitNextFrame(context);
+		if (bookmarks) {
+			context.takeScreenshot("jei-single-page-history");
+		}
+		context.runOnClient(client -> {
+			var overlay = historyOverlay(bookmarks);
+			var contents = historyContents(bookmarks);
+			var area = overlay.getArea();
+			check(overlay.getDisplayHeight() == 30 && area.height() == 18, "A single row should reserve only the slot height and margins");
+			check(overlay.getBackgroundArea().equals(area), "Single page must leave no space for buttons or a scrollbar");
+			check(contents.getPageCount() == 1 && contents.getPageIndex() == 0, "Single page must return to the latest lookups");
+			check(!contents.getPageDelegate().nextPage() && !contents.getPageDelegate().previousPage(), "Page keys must leave history in place");
+			check(!overlay.createInputHandler().scroll(area.x() + 2, area.y() + 2, 0, -1), "Single page must ignore the wheel");
+			var recent = overlay.getLookupHistory().getElements().subList(0, 6);
+			check(historyGrid(bookmarks).getVisibleElements().toList().equals(recent), "Show only the most recent lookups");
+			var config = Internal.getClientConfigs().getClientConfig();
+			config.lookupHistoryDisplayMode().set(HistoryDisplayMode.FULL_HISTORY);
+			config.maxLookupHistoryRows().set(2);
+		});
+		ScreenRenderTracker.awaitNextFrame(context);
+		context.runOnClient(client -> {
+			var contents = historyContents(bookmarks);
+			check(contents.getPageCount() > 1, "Full history must retain older lookups");
+			check(contents.getPageIndex() == 0, "Restoring full history must keep the newest lookups in view");
+		});
 	}
 
 	private static void assertOwnerResizeLeavesHistoryIndependent(ClientGameTestContext context, boolean bookmarks, boolean background) {

@@ -43,6 +43,7 @@ public final class ClientConfig implements IClientConfig {
 
 	// lookup history
 	private final IConfigValue<Boolean> lookupHistoryEnabled;
+	private final IConfigValue<HistoryDisplayMode> lookupHistoryDisplayMode;
 	private final IConfigValue<Integer> maxLookupHistoryRows;
 	private final IConfigValue<Integer> maxLookupHistoryColumns;
 	private final IConfigValue<Integer> maxLookupHistoryIngredients;
@@ -262,6 +263,9 @@ public final class ClientConfig implements IClientConfig {
 			.addLegacyValue("lookupHistory", "enabled")
 			.setEditMode(ConfigValueEditMode.IMMEDIATE)
 			.build();
+		lookupHistoryDisplayMode = lookups.addEnum("displayMode", HistoryDisplayMode.FULL_HISTORY)
+			.setEditMode(ConfigValueEditMode.IMMEDIATE)
+			.build();
 		maxLookupHistoryRows = lookups.addInteger("maxRows", 2, 1, 7)
 			.addLegacyValue("lookupHistory", "maxRows")
 			.setEditMode(ConfigValueEditMode.IMMEDIATE)
@@ -425,6 +429,11 @@ public final class ClientConfig implements IClientConfig {
 	@Override
 	public IConfigValue<Boolean> lookupHistoryEnabled() {
 		return lookupHistoryEnabled;
+	}
+
+	@Override
+	public IConfigValue<HistoryDisplayMode> lookupHistoryDisplayMode() {
+		return lookupHistoryDisplayMode;
 	}
 
 	@Override

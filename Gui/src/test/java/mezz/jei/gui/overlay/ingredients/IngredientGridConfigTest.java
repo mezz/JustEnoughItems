@@ -2,6 +2,7 @@ package mezz.jei.gui.overlay.ingredients;
 
 import mezz.jei.api.gui.placement.HorizontalAlignment;
 import mezz.jei.api.gui.placement.VerticalAlignment;
+import mezz.jei.common.config.HistoryDisplayMode;
 import mezz.jei.common.config.IIngredientGridConfig;
 import mezz.jei.common.config.IngredientGridBackgroundStyle;
 import mezz.jei.common.config.IngredientGridLayoutMode;
@@ -178,7 +179,7 @@ public class IngredientGridConfigTest {
 		int ingredientCount,
 		boolean smoothScrolling
 	) {
-		if (config.navigationMode().get().usesScrollbar()) {
+		if (config.usesScrollbar()) {
 			return IngredientGridScrollbarLayout.calculate(config, availableArea, exclusions, ingredientCount, smoothScrolling);
 		}
 		return IngredientGridButtonNavigationLayout.calculate(config, availableArea, exclusions, ingredientCount);
@@ -192,7 +193,12 @@ public class IngredientGridConfigTest {
 			.drawBackground(true)
 			.navigationVisibility(NavigationVisibility.ENABLED);
 		TestJeiConfigValue<Integer> lookupHistoryRows = new TestJeiConfigValue<>("lookupHistoryRows", 2);
-		IIngredientGridConfig lookupHistoryConfig = new LookupHistoryGridConfig(ownerConfig, lookupHistoryRows, new TestJeiConfigValue<>("lookupHistoryColumns", 7));
+		IIngredientGridConfig lookupHistoryConfig = new LookupHistoryGridConfig(
+			ownerConfig,
+			lookupHistoryRows,
+			new TestJeiConfigValue<>("lookupHistoryColumns", 7),
+			new TestJeiConfigValue<>("displayMode", HistoryDisplayMode.FULL_HISTORY)
+		);
 		int displayHeight = LookupHistoryOverlayLayout.getDisplayHeight(2, true, false);
 		ImmutableRect2i availableArea = largeAvailableArea().keepTop(displayHeight);
 
@@ -205,6 +211,30 @@ public class IngredientGridConfigTest {
 
 		assertEquals(2 * IngredientGridLayout.INGREDIENT_HEIGHT, layout.ingredientGridArea().height());
 		assertEquals(7 * IngredientGridLayout.INGREDIENT_WIDTH, layout.ingredientGridArea().width());
+	}
+
+	@ParameterizedTest
+	@EnumSource(IngredientGridNavigationMode.class)
+	public void singlePageHistoryFitsOneRowBesideAnExclusion(IngredientGridNavigationMode navigationMode) {
+		TestGridConfig owner = config()
+			.drawBackground(false)
+			.navigationMode(navigationMode)
+			.navigationVisibility(NavigationVisibility.ENABLED);
+		var history = new LookupHistoryGridConfig(
+			owner,
+			new TestJeiConfigValue<>("maxRows", 1),
+			new TestJeiConfigValue<>("maxColumns", 9),
+			new TestJeiConfigValue<>("displayMode", HistoryDisplayMode.SINGLE_PAGE)
+		);
+		// At 1080p and GUI scale 4 the inventory leaves 152 pixels on either side.
+		var area = new ImmutableRect2i(0, 0, 152, 30);
+		var exclusion = new ImmutableRect2i(10, 10, 4, 4);
+		var layout = calculateLayout(history, area, Set.of(exclusion), 100, true);
+
+		assertTrue(layout.hasRoom());
+		assertEquals(6, layout.availableSlotCount());
+		assertTrue(layout.navigationArea().isEmpty());
+		assertTrue(layout.scrollbarArea().isEmpty());
 	}
 
 	@Test

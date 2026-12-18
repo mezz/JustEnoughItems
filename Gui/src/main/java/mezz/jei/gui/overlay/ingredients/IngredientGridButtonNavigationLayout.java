@@ -25,6 +25,10 @@ public final class IngredientGridButtonNavigationLayout {
 		Set<ImmutableRect2i> guiExclusionAreas,
 		int ingredientCount
 	) {
+		if (gridConfig.isSinglePage()) {
+			return calculateForNavigation(gridConfig, availableArea, guiExclusionAreas, false)
+				.shrinkToFit(gridConfig, guiExclusionAreas, ingredientCount);
+		}
 		IngredientGridWithNavigationLayout layout = switch (gridConfig.navigationVisibility().get()) {
 			case ENABLED -> calculateForNavigation(gridConfig, availableArea, guiExclusionAreas, true);
 			case DISABLED -> calculateForNavigation(gridConfig, availableArea, guiExclusionAreas, false);
@@ -76,7 +80,7 @@ public final class IngredientGridButtonNavigationLayout {
 		}
 
 		ImmutableRect2i effectiveArea = availableArea;
-		ImmutableRect2i availableGridArea = IngredientGridWithNavigationLayout.getAvailableGridArea(gridConfig, effectiveArea);
+		ImmutableRect2i availableGridArea = IngredientGridWithNavigationLayout.getAvailableGridArea(gridConfig, effectiveArea, !gridConfig.isSinglePage());
 		ImmutableRect2i ingredientGridArea = IngredientGridLayout.calculateBounds(gridConfig, availableGridArea, false);
 		int availableSlotCount = IngredientGridLayout.calculateAvailableSlotCount(
 			ingredientGridArea,

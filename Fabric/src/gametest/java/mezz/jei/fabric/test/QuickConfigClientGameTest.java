@@ -69,7 +69,7 @@ final class QuickConfigClientGameTest {
 					check(controller.isQuickMenuOpen(), "Clicking the wrench must open the menu");
 					check(selection.getDefaultValue().equals(List.of(
 						"lists.bookmarkList.bookmarkOverlayEnabled",
-						"recipes.lookups.history.enabled",
+						"lists.history.enabled",
 						"cheating.cheatModeEnabled",
 						"lists.ingredientList.hideIngredientsWhenNotSearching",
 						"search.completion.searchCompletionEnabled"
@@ -79,7 +79,8 @@ final class QuickConfigClientGameTest {
 					check(List.copyOf(options.keySet()).subList(5, options.size()).equals(List.of(
 						"lists.bookmarks.bookmarkPreviewMode",
 						"search.centerSearch",
-						"recipes.lookups.history.maxRows",
+						"lists.history.displayMode",
+						"lists.history.sizeAndStorage.maxRows",
 						"lists.ingredientList.ingredientSorting.ingredientSortStages"
 					)), "The quick menu must offer the intended additional settings in order");
 				});

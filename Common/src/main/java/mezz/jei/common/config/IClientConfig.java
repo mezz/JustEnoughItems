@@ -50,6 +50,8 @@ public interface IClientConfig {
 
 	IConfigValue<Boolean> lookupHistoryEnabled();
 
+	IConfigValue<HistoryDisplayMode> lookupHistoryDisplayMode();
+
 	IConfigValue<Integer> maxLookupHistoryRows();
 
 	IConfigValue<Integer> maxLookupHistoryColumns();

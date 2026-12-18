@@ -225,7 +225,7 @@ public class IngredientGridWithNavigation implements IIngredientListOverlayConte
 		Set<ImmutableRect2i> guiExclusionAreas,
 		int ingredientCount
 	) {
-		if (this.gridConfig.navigationMode().get().usesScrollbar()) {
+		if (this.gridConfig.usesScrollbar()) {
 			return IngredientGridScrollbarLayout.calculate(
 				this.gridConfig,
 				availableArea,
@@ -351,7 +351,7 @@ public class IngredientGridWithNavigation implements IIngredientListOverlayConte
 	}
 
 	private boolean isSmoothScrolling() {
-		return this.gridConfig.navigationMode().get().usesScrollbar() &&
+		return this.gridConfig.usesScrollbar() &&
 			this.clientConfig.smoothScrollingEnabled().get();
 	}
 

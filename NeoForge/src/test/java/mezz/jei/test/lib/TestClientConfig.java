@@ -3,6 +3,7 @@ package mezz.jei.test.lib;
 import net.mezzdev.config.api.value.IConfigValue;
 import mezz.jei.common.config.BookmarkAddPosition;
 import mezz.jei.common.config.GiveMode;
+import mezz.jei.common.config.HistoryDisplayMode;
 import mezz.jei.common.config.HistoryDisplaySide;
 import mezz.jei.common.config.IClientConfig;
 import mezz.jei.common.config.IngredientSortStage;
@@ -32,6 +33,7 @@ public class TestClientConfig implements IClientConfig {
 	private final IConfigValue<Boolean> holdShiftToShowBookmarkTooltipFeaturesEnabled = value("holdShiftToShowBookmarkTooltipFeaturesEnabled", true);
 	private final IConfigValue<Boolean> dragToRearrangeBookmarksEnabled = value("dragToRearrangeBookmarksEnabled", false);
 	private final IConfigValue<Boolean> lookupHistoryEnabled = value("lookupHistoryEnabled", false);
+	private final IConfigValue<HistoryDisplayMode> lookupHistoryDisplayMode = value("lookupHistoryDisplayMode", HistoryDisplayMode.FULL_HISTORY);
 	private final IConfigValue<Integer> maxLookupHistoryRows = value("maxLookupHistoryRows", 0);
 	private final IConfigValue<Integer> maxLookupHistoryColumns = value("maxLookupHistoryColumns", 0);
 	private final IConfigValue<Integer> maxLookupHistoryIngredients = value("maxLookupHistoryIngredients", 0);
@@ -160,6 +162,11 @@ public class TestClientConfig implements IClientConfig {
 	@Override
 	public IConfigValue<Boolean> lookupHistoryEnabled() {
 		return lookupHistoryEnabled;
+	}
+
+	@Override
+	public IConfigValue<HistoryDisplayMode> lookupHistoryDisplayMode() {
+		return lookupHistoryDisplayMode;
 	}
 
 	@Override
