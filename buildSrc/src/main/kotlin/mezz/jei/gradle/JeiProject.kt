@@ -95,6 +95,7 @@ private fun Project.configureJeiProject() {
 			"neoforgeLoaderVersionRange" to neoforgeLoaderVersionRange,
 			"minecraftVersion" to minecraftVersion,
 			"minecraftVersionRange" to minecraftVersionRange,
+			"minecraftFabricVersionRange" to gradleProperty("minecraftFabricVersionRange"),
 			"modAuthor" to modAuthor,
 			"modDescription" to modDescription,
 			"modId" to modId,

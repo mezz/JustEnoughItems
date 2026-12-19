@@ -43,6 +43,7 @@
     "${configModId}": "${mezzConfigFabricVersionRange}",
     "fabricloader": "${fabricLoaderVersionRange}",
     "fabric-api": "${fabricApiVersionRange}",
+    "minecraft": "${minecraftFabricVersionRange}",
     "java": ">=${modJavaVersion}"
   },
   "suggests": {
