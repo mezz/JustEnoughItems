@@ -33,6 +33,8 @@ public interface IClientConfig {
 
 	IConfigValue<Boolean> hideIngredientsWhenNotSearching();
 
+	IConfigValue<Boolean> subsetWidgetEnabled();
+
 	IConfigValue<GiveMode> giveMode();
 
 	IConfigValue<Boolean> cheatToHotbarUsingHotkeysEnabled();

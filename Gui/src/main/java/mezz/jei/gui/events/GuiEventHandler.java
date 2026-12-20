@@ -16,6 +16,7 @@ import mezz.jei.common.input.MouseUtil;
 import mezz.jei.gui.input.GuiInputScene;
 import mezz.jei.gui.overlay.IngredientListOverlay;
 import mezz.jei.gui.overlay.bookmarks.BookmarkOverlay;
+import mezz.jei.gui.overlay.subsets.SubsetOverlay;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -34,6 +35,7 @@ public class GuiEventHandler {
 	private final IngredientListOverlay ingredientListOverlay;
 	private final IScreenHelper screenHelper;
 	private final BookmarkOverlay bookmarkOverlay;
+	private final SubsetOverlay subsetOverlay;
 	private final List<IGuiInputLayer> inputLayers;
 	private boolean drawnOnBackground;
 	private final GuiInputScene inputScene;
@@ -42,16 +44,19 @@ public class GuiEventHandler {
 		IScreenHelper screenHelper,
 		BookmarkOverlay bookmarkOverlay,
 		IngredientListOverlay ingredientListOverlay,
+		SubsetOverlay subsetOverlay,
 		GuiInputScene inputScene
 	) {
 		this.screenHelper = screenHelper;
 		this.bookmarkOverlay = bookmarkOverlay;
 		this.ingredientListOverlay = ingredientListOverlay;
+		this.subsetOverlay = subsetOverlay;
 		this.inputScene = inputScene;
 		this.inputLayers = inputScene.getForegroundLayers();
 	}
 
 	public void onGuiInit(Screen screen) {
+		subsetOverlay.onScreenChanged();
 		Set<ImmutableRect2i> guiExclusionAreas = screenHelper.getGuiExclusionAreas(screen)
 			.map(ImmutableRect2i::new)
 			.collect(Collectors.toUnmodifiableSet());
@@ -66,6 +71,7 @@ public class GuiEventHandler {
 	}
 
 	public void onGuiOpen(Screen screen) {
+		subsetOverlay.onScreenChanged();
 		ingredientListOverlay.getScreenPropertiesUpdater()
 			.updateScreen(screen)
 			.update();
@@ -185,6 +191,10 @@ public class GuiEventHandler {
 
 	public boolean renderCompactPotionIndicators(AbstractContainerScreen<?> screen) {
 		return ingredientListOverlay.shouldRenderCompactInventoryEffects(screen);
+	}
+
+	public boolean isMouseOverSubsetOverlay(int mouseX, int mouseY) {
+		return subsetOverlay.containsMouse(mouseX, mouseY);
 	}
 
 	private void drawDebugInfoForScreen(Screen screen, GuiGraphics guiGraphics) {

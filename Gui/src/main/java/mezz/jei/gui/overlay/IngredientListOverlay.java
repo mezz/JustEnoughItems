@@ -201,6 +201,11 @@ public class IngredientListOverlay implements IIngredientListOverlay, IRecipeFoc
 		return controller.hasValidScreen() && toggleState.isOverlayEnabled();
 	}
 
+	public boolean hasValidScreen() {
+		updateScreenPropertiesIfDirty();
+		return controller.hasValidScreen();
+	}
+
 	public void drawScreen(Minecraft minecraft, GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks) {
 		drawBackground(guiGraphics);
 		drawForeground(minecraft, guiGraphics, mouseX, mouseY, partialTicks);

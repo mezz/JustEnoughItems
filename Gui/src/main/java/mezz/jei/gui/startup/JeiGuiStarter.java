@@ -46,6 +46,7 @@ import mezz.jei.gui.ingredients.IngredientListElementFactory;
 import mezz.jei.gui.ingredients.IngredientSorter;
 import mezz.jei.gui.overlay.IngredientListOverlay;
 import mezz.jei.gui.overlay.bookmarks.BookmarkOverlay;
+import mezz.jei.gui.overlay.subsets.SubsetOverlay;
 import mezz.jei.gui.overlay.bookmarks.history.LookupHistory;
 import mezz.jei.gui.recipes.RecipesGui;
 import mezz.jei.gui.util.FocusUtil;
@@ -179,6 +180,14 @@ public class JeiGuiStarter {
 		);
 		registration.setIngredientListOverlay(ingredientListOverlay);
 
+		SubsetOverlay subsetOverlay = new SubsetOverlay(
+			ingredientFilter.getSubsetManager(),
+			ingredientManager,
+			textures,
+			filterTextSource,
+			() -> clientConfig.subsetWidgetEnabled().get() && toggleState.isOverlayEnabled() && ingredientListOverlay.hasValidScreen()
+		);
+
 		BookmarkList bookmarkList = new BookmarkList(recipeManager, focusFactory, ingredientManager, registryAccess, bookmarkConfig, clientConfig, guiHelper);
 		bookmarkConfig.loadBookmarks(recipeManager, focusFactory, guiHelper, ingredientManager, registryAccess, bookmarkList, recipeTransferService);
 		IBookmarkManager bookmarkManager = new BookmarkManager(bookmarkList, recipeManager, focusFactory, ingredientManager, recipeTransferService);
@@ -219,6 +228,7 @@ public class JeiGuiStarter {
 		JeiInputSetup input = JeiInputSetup.create(
 			ingredientListOverlay,
 			bookmarkOverlay,
+			subsetOverlay,
 			recipesGui,
 			bookmarkList,
 			bookmarkManager,
@@ -236,6 +246,7 @@ public class JeiGuiStarter {
 			screenHelper,
 			bookmarkOverlay,
 			ingredientListOverlay,
+			subsetOverlay,
 			input.scene()
 		);
 		ResourceReloadHandler resourceReloadHandler = new ResourceReloadHandler(

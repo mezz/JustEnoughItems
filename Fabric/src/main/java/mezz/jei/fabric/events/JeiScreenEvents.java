@@ -42,6 +42,15 @@ public class JeiScreenEvents {
 		return true;
 	});
 
+	public static final Event<ShouldSuppressSlotHover> SHOULD_SUPPRESS_SLOT_HOVER = EventFactory.createArrayBacked(ShouldSuppressSlotHover.class, callbacks -> (screen, mouseX, mouseY) -> {
+		for (ShouldSuppressSlotHover callback : callbacks) {
+			if (callback.shouldSuppress(screen, mouseX, mouseY)) {
+				return true;
+			}
+		}
+		return false;
+	});
+
 	@Environment(EnvType.CLIENT)
 	@FunctionalInterface
 	public interface AfterRenderBackground {
@@ -64,5 +73,11 @@ public class JeiScreenEvents {
 	@FunctionalInterface
 	public interface AllowMouseDrag {
 		boolean allowMouseDrag(Screen screen, double mouseX, double mouseY, int button, double dragX, double dragY);
+	}
+
+	@Environment(EnvType.CLIENT)
+	@FunctionalInterface
+	public interface ShouldSuppressSlotHover {
+		boolean shouldSuppress(AbstractContainerScreen<?> screen, int mouseX, int mouseY);
 	}
 }
