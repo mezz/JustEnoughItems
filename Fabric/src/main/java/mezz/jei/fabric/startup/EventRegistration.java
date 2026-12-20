@@ -43,6 +43,7 @@ public class EventRegistration {
 		JeiScreenEvents.AFTER_RENDER_BACKGROUND.register(this::afterRenderBackground);
 		JeiScreenEvents.DRAW_FOREGROUND.register(this::drawForeground);
 		JeiScreenEvents.ALLOW_MOUSE_DRAG.register(this::allowMouseDrag);
+		JeiScreenEvents.SHOULD_SUPPRESS_SLOT_HOVER.register(this::shouldSuppressSlotHover);
 		ClientTickEvents.START_CLIENT_TICK.register(this::onStartTick);
 		JeiScreenEvents.ALLOW_TOOLTIP.register(this::allowTooltip);
 	}
@@ -122,6 +123,10 @@ public class EventRegistration {
 			return true;
 		}
 		return !clientInputHandler.onGuiMouseDragged(screen, mouseX, mouseY, button, dragX, dragY);
+	}
+
+	private boolean shouldSuppressSlotHover(AbstractContainerScreen<?> screen, int mouseX, int mouseY) {
+		return guiEventHandler != null && guiEventHandler.isMouseOverSubsetOverlay(mouseX, mouseY);
 	}
 
 	private void afterRender(Screen screen, GuiGraphics guiGraphics, int mouseX, int mouseY, float tickDelta) {

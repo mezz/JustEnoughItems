@@ -21,6 +21,7 @@ import mezz.jei.gui.config.IngredientTypeSortingConfig;
 import mezz.jei.gui.filter.IFilterTextSource;
 import mezz.jei.gui.overlay.elements.IElement;
 import mezz.jei.gui.overlay.ingredients.IIngredientGridSource;
+import mezz.jei.gui.overlay.subsets.SubsetManager;
 import mezz.jei.gui.overlay.elements.IngredientElement;
 import mezz.jei.gui.search.ElementPrefixParser;
 import mezz.jei.gui.search.ElementSearch;
@@ -76,6 +77,7 @@ public class IngredientFilter
 	private ISortingSnapshot<String> ingredientTypeSortingSnapshot;
 	private final List<SourceListChangedListener> listeners = new ArrayList<>();
 	private final Map<IListElement<?>, IListElementInfo<?>> elementInfoCache = new LinkedHashMap<>();
+	private final SubsetManager subsetManager;
 	private final Set<IListElement<?>> dirtyIngredients = Collections.newSetFromMap(new IdentityHashMap<>());
 	private long completionRevision;
 	private final Set<ElementSearchIndex> dirtySearchIndexes = EnumSet.noneOf(ElementSearchIndex.class);
@@ -110,6 +112,8 @@ public class IngredientFilter
 
 		LOGGER.info("Adding {} ingredients", ingredients.size());
 		cacheElementInfos(ingredients);
+		this.subsetManager = new SubsetManager(ingredientManager, this.elementInfoCache::values);
+		this.subsetManager.setOnChange(this::updateHidden);
 
 		for (IListElementInfo<?> ingredient : ingredients) {
 			updateHiddenState(ingredient.getElement());
@@ -157,6 +161,7 @@ public class IngredientFilter
 
 		this.elementSearch.add(info, ingredientManager);
 		this.elementInfoCache.put(element, info);
+		this.subsetManager.markDirty();
 
 		invalidateCache();
 		invalidateCandidateCache();
@@ -166,6 +171,10 @@ public class IngredientFilter
 		ingredientListCached = null;
 	}
 
+	public SubsetManager getSubsetManager() {
+		return this.subsetManager;
+	}
+
 	public void rebuildItemFilter() {
 		this.invalidateCache();
 		invalidateCandidateCache();
@@ -173,6 +182,7 @@ public class IngredientFilter
 		List<IListElementInfo<?>> elementInfos = IngredientListElementFactory.rebuildList(ingredientManager, ingredients, config, modIdHelper);
 		this.elementInfoCache.clear();
 		cacheElementInfos(elementInfos);
+		this.subsetManager.markDirty();
 		this.ingredientComparator = this.sortIndexUpdater.apply(elementInfos);
 		this.elementSearch = new ElementSearch(this.elementPrefixParser, elementInfos, ingredientManager);
 		this.dirtyIngredients.clear();
@@ -224,6 +234,7 @@ public class IngredientFilter
 
 		List<IListElementInfo<?>> updatedInfos = IngredientListElementFactory.rebuildList(ingredientManager, dirtyIngredients, config, modIdHelper);
 		cacheElementInfos(updatedInfos);
+		this.subsetManager.markDirty();
 		this.elementSearch.update(updatedInfos, dirtySearchIndexes, elementInfoCache.values());
 
 		this.sortIndexesDirty |= !dirtyIngredients.isEmpty();
@@ -261,7 +272,7 @@ public class IngredientFilter
 		boolean visible = this.ingredientVisibility.isIngredientVisible(
 			typedIngredient,
 			UidContext.Ingredient
-		) && isIngredientTypeVisible(typedIngredient.getType());
+		) && isIngredientTypeVisible(typedIngredient.getType()) && !this.subsetManager.isHidden(element, typedIngredient);
 		if (element.isVisible() != visible) {
 			element.setVisible(visible);
 			return true;

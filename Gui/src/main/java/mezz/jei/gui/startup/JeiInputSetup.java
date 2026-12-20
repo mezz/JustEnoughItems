@@ -21,6 +21,7 @@ import mezz.jei.gui.input.handlers.BookmarkCommands;
 import mezz.jei.gui.input.handlers.ChatCommands;
 import mezz.jei.gui.input.handlers.IngredientCommands;
 import mezz.jei.gui.overlay.IngredientListOverlay;
+import mezz.jei.gui.overlay.subsets.SubsetOverlay;
 import mezz.jei.gui.overlay.bookmarks.BookmarkOverlay;
 import mezz.jei.gui.recipes.RecipesGui;
 import mezz.jei.gui.util.CheatModeUtil;
@@ -36,6 +37,7 @@ public record JeiInputSetup(GuiInputScene scene, ClientInputHandler handler) {
 	public static JeiInputSetup create(
 		IngredientListOverlay ingredientListOverlay,
 		BookmarkOverlay bookmarkOverlay,
+		SubsetOverlay subsetOverlay,
 		RecipesGui recipesGui,
 		BookmarkList bookmarkList,
 		IBookmarkManager bookmarkManager,
@@ -49,6 +51,7 @@ public record JeiInputSetup(GuiInputScene scene, ClientInputHandler handler) {
 		IConnectionToServer serverConnection,
 		IInternalKeyMappings keyMappings
 	) {
+		InputArea subsetInputArea = subsetOverlay.createInputArea(keyMappings);
 		var searchInputLayer = ingredientListOverlay.getSearchInputLayer();
 		InputArea searchInputArea = searchInputLayer.createInputArea(keyMappings);
 		InputArea recipeTooltipInputArea = recipesGui.createTooltipInputArea();
@@ -62,6 +65,7 @@ public record JeiInputSetup(GuiInputScene scene, ClientInputHandler handler) {
 		InputArea chatInputArea = chatCommands.createInputArea(keyMappings);
 		GuiInputScene inputScene = new GuiInputScene(
 			ingredientListOverlay.getKeyboardFocus(),
+			subsetInputArea,
 			searchInputArea,
 			recipeTooltipInputArea,
 			bookmarkTooltipInputArea,

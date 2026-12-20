@@ -238,3 +238,7 @@ val checkApiCompatibility = tasks.register<ValidateApiCompatibilityReports>("che
 tasks.named(LifecycleBasePlugin.CHECK_TASK_NAME) {
     dependsOn(checkApiCompatibility)
 }
+
+tasks.named("spotlessJava") {
+    mustRunAfter(":Forge:copyGameTestStructures")
+}

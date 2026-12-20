@@ -30,7 +30,7 @@ import java.util.function.IntSupplier;
 
 public class SearchCompletionOverlay {
 	// Item models and stack-count decorations render above the base GUI plane.
-	private static final int FOREGROUND_Z = 300;
+	private static final int FOREGROUND_Z = 600;
 	private static final int LINE_HEIGHT = 11;
 	private static final int MIN_ROW_HEIGHT = 14;
 	private static final int ROW_SPACING = 2;

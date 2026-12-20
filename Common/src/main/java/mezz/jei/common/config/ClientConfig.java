@@ -25,6 +25,7 @@ public final class ClientConfig implements IClientConfig {
 	private final IConfigValue<Boolean> toastReflowEnabled;
 	private final IConfigValue<Boolean> compactInventoryEffects;
 	private final IConfigValue<Boolean> hideIngredientsWhenNotSearching;
+	private final IConfigValue<Boolean> subsetWidgetEnabled;
 
 	// cheat_mode
 	private final IConfigValue<GiveMode> giveMode;
@@ -124,6 +125,9 @@ public final class ClientConfig implements IClientConfig {
 			.setEditMode(ConfigValueEditMode.IMMEDIATE)
 			.build();
 		hideIngredientsWhenNotSearching = ingredientList.addBoolean("hideIngredientsWhenNotSearching", false)
+			.setEditMode(ConfigValueEditMode.IMMEDIATE)
+			.build();
+		subsetWidgetEnabled = ingredientList.addBoolean("subsetWidgetEnabled", true)
 			.setEditMode(ConfigValueEditMode.IMMEDIATE)
 			.build();
 
@@ -341,6 +345,11 @@ public final class ClientConfig implements IClientConfig {
 	@Override
 	public IConfigValue<Boolean> hideIngredientsWhenNotSearching() {
 		return hideIngredientsWhenNotSearching;
+	}
+
+	@Override
+	public IConfigValue<Boolean> subsetWidgetEnabled() {
+		return subsetWidgetEnabled;
 	}
 
 	@Override

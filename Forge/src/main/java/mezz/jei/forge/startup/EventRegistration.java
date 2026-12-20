@@ -17,6 +17,8 @@ import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.event.TickEvent;
 
 public class EventRegistration {
+	private static final int OFFSCREEN_MOUSE = -1;
+
 	public static void registerEvents(RuntimeEventSubscriptions subscriptions, JeiEventHandlers eventHandlers) {
 		ClientInputHandler clientInputHandler = eventHandlers.clientInputHandler();
 		subscriptions.onClear(clientInputHandler::onGuiChanged);
@@ -98,7 +100,14 @@ public class EventRegistration {
 	private static void registerGuiHandler(RuntimeEventSubscriptions subscriptions, GuiEventHandler guiEventHandler) {
 		subscriptions.register(ScreenEvent.Render.Pre.class, event -> {
 			Screen screen = event.getScreen();
-			guiEventHandler.updateForScreenRender(screen, event.getMouseX(), event.getMouseY());
+			int mouseX = event.getMouseX();
+			int mouseY = event.getMouseY();
+			guiEventHandler.updateForScreenRender(screen, mouseX, mouseY);
+			if (screen instanceof AbstractContainerScreen<?> && guiEventHandler.isMouseOverSubsetOverlay(mouseX, mouseY)) {
+				// Render with the mouse off-screen so container slots under the subset menu are not hovered or highlighted.
+				event.setCanceled(true);
+				screen.renderWithTooltip(event.getGuiGraphics(), OFFSCREEN_MOUSE, OFFSCREEN_MOUSE, event.getPartialTick());
+			}
 		});
 		subscriptions.register(RenderTooltipEvent.Pre.class, event -> {
 			if (PinnedTooltipManager.shouldSuppressExternalTooltip()) {
