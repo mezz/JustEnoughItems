@@ -15,13 +15,16 @@ fun Project.addFabricMinecraftDependencies() {
 }
 
 fun Project.mezzConfigDependency(artifact: String): String =
-	"${gradleProperty("configModGroup")}:${gradleProperty("configModId")}-${gradleProperty("minecraftVersion")}-$artifact:${gradleProperty("mezzConfigVersion")}"
+	"${gradleProperty("configModGroup")}:${gradleProperty("configModId")}-${gradleProperty("mezzConfigMinecraftVersion")}-$artifact:${gradleProperty("mezzConfigVersion")}"
 
 fun Project.mezzConfigGuiDependency(artifact: String): String =
 	"${gradleProperty("configModGroup")}:${gradleProperty("configGuiModId")}-${mezzConfigGuiMinecraftVersion()}-$artifact:${gradleProperty("mezzConfigGuiVersion")}"
 
 fun Project.mezzConfigGuiRuntimeDependency(artifact: String): String? =
-	if (mezzConfigGuiMinecraftVersion() == gradleProperty("minecraftVersion")) mezzConfigGuiDependency(artifact) else null
+	when (mezzConfigGuiMinecraftVersion()) {
+		gradleProperty("minecraftVersion"), gradleProperty("minecraftVersionRangeStart") -> mezzConfigGuiDependency(artifact)
+		else -> null
+	}
 
 private fun Project.mezzConfigGuiMinecraftVersion(): String =
 	gradleProperty("mezzConfigGuiVersion").removePrefix("mc").substringBeforeLast('-')
