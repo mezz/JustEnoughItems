@@ -644,6 +644,15 @@ public class RecipeLayout<R> implements IRecipeLayoutDrawable<R>, IRecipeExtrasB
 
 	@Override
 	public ITextWidget addCookingExperienceText(float experience, int maxWidth, int maxHeight) {
+		return addCookingExperienceText(CookingExperienceFormatter.format(experience), maxWidth, maxHeight);
+	}
+
+	@Override
+	public ITextWidget addCookingExperienceText(float experience, int maxWidth, int maxHeight, int maxDecimalPlaces) {
+		return addCookingExperienceText(CookingExperienceFormatter.format(experience, maxDecimalPlaces), maxWidth, maxHeight);
+	}
+
+	private ITextWidget addCookingExperienceText(String experience, int maxWidth, int maxHeight) {
 		Component text = Component.translatable("gui.jei.category.smelting.experience", experience);
 		return addText(text, maxWidth, maxHeight)
 			.setColor(JeiGuiColors.getColor(GuiColor.RECIPE_COOKING_EXPERIENCE_TEXT));

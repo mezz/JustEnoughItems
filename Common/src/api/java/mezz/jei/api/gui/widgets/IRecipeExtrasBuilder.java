@@ -270,6 +270,7 @@ public interface IRecipeExtrasBuilder {
 
 	/**
 	 * Add a localized cooking experience label using JEI's configured cooking experience text color.
+	 * Experience is formatted in plain decimal notation, including values such as {@code 0.0001}.
 	 *
 	 * @param experience the amount of experience to display
 	 * @param maxWidth the maximum width of the text area in pixels
@@ -278,4 +279,22 @@ public interface IRecipeExtrasBuilder {
 	 * @since 31.24.0
 	 */
 	ITextWidget addCookingExperienceText(float experience, int maxWidth, int maxHeight);
+
+	/**
+	 * Add a localized cooking experience label using JEI's configured cooking experience text color,
+	 * rounding half up to at most {@code maxDecimalPlaces} fractional digits without trailing zeros.
+	 * Nonzero values that would round to zero at {@code maxDecimalPlaces} are shown with a threshold
+	 * indicator (for example {@code <0.01} or {@code >-0.01}) instead of zero.
+	 * The default implementation falls back to the original helper without a precision limit.
+	 *
+	 * @param experience the amount of experience to display
+	 * @param maxWidth the maximum width of the text area in pixels
+	 * @param maxHeight the maximum height of the text area in pixels
+	 * @param maxDecimalPlaces the maximum number of digits to display after the decimal point; must be zero or greater
+	 * @return the text widget, which can be positioned and aligned in the recipe layout
+	 * @since 32.5.0
+	 */
+	default ITextWidget addCookingExperienceText(float experience, int maxWidth, int maxHeight, int maxDecimalPlaces) {
+		return addCookingExperienceText(experience, maxWidth, maxHeight);
+	}
 }

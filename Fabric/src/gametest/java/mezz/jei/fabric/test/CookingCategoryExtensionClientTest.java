@@ -2,6 +2,8 @@ package mezz.jei.fabric.test;
 
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.gui.IRecipeLayoutDrawable;
+import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
+import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.types.IRecipeHolderType;
 import mezz.jei.common.Internal;
@@ -47,6 +49,25 @@ final class CookingCategoryExtensionClientTest {
 			var layout = createLayout(noFuel, firstRecipe(RecipeTypes.SMELTING));
 			check(layout.getRecipeSlotsView().getSlotViews(RecipeIngredientRole.INPUT).size() == 1, "Empty fuel must leave only the cooking input");
 			check(layout.getRecipeSlotsView().getSlotViews(RecipeIngredientRole.RENDER_ONLY).isEmpty(), "Empty fuel must remove the fuel slot");
+
+			var tinyExperience = new FurnaceSmeltingCategory(guiHelper);
+			tinyExperience.addExtension(AbstractCookingRecipe.class, new CookingCategoryExtension() {
+				@Override
+				public float getExperience(AbstractCookingRecipe recipe, float experience) {
+					return 0.0001f;
+				}
+
+				@Override
+				public void createRecipeExtras(AbstractCookingRecipe recipe, IRecipeExtrasBuilder builder, IFocusGroup focuses) {
+					builder.addCookingExperienceText(0.125f, 90, 10, 2).setPosition(0, 18);
+				}
+			});
+			var tinyGraphics = new TextCapturingGraphics(client);
+			createLayout(tinyExperience, firstRecipe(RecipeTypes.SMELTING)).drawRecipe(tinyGraphics);
+			String tinyExperienceText = Component.translatable("gui.jei.category.smelting.experience", "0.0001").getString();
+			check(tinyGraphics.text.contains(tinyExperienceText), "Tiny experience label must use plain decimal: " + tinyExperienceText + " in " + tinyGraphics.text);
+			String rounded = Component.translatable("gui.jei.category.smelting.experience", "0.13").getString();
+			check(tinyGraphics.text.contains(rounded), "Expected rounded experience: " + rounded + " in " + tinyGraphics.text);
 		});
 	}
 
