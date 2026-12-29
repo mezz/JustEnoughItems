@@ -10,6 +10,7 @@ import mezz.jei.gui.util.AlignmentUtil;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.List;
 import java.util.Set;
 
@@ -17,6 +18,7 @@ public final class IngredientGridLayout {
 	public static final int INGREDIENT_PADDING = 1;
 	public static final int INGREDIENT_WIDTH = GuiIngredientProperties.getWidth(INGREDIENT_PADDING);
 	public static final int INGREDIENT_HEIGHT = GuiIngredientProperties.getHeight(INGREDIENT_PADDING);
+	private static final int EXCLUSION_PADDING = 2;
 
 	private IngredientGridLayout() {
 
@@ -55,14 +57,49 @@ public final class IngredientGridLayout {
 		ImmutableRect2i area,
 		Set<ImmutableRect2i> exclusionAreas
 	) {
-		int blocked = 0;
-		List<SlotLayout> slotLayouts = calculateSlots(area, exclusionAreas, null, 0);
-		for (SlotLayout slotLayout : slotLayouts) {
-			if (slotLayout.blocked()) {
-				blocked++;
+		if (area.isEmpty()) {
+			return 0;
+		}
+		// calculateSlots includes a full cell even when only part of the last row is visible.
+		int columns = MathUtil.divideCeil(area.width(), INGREDIENT_WIDTH);
+		int rows = MathUtil.divideCeil(area.height(), INGREDIENT_HEIGHT);
+		int slotCount = columns * rows;
+		if (exclusionAreas.isEmpty()) {
+			return slotCount;
+		}
+
+		// Score candidate grids without building a SlotLayout for every cell. Expanding the
+		// exclusions instead of the slots gives the same intersections. Count overlaps once.
+		BitSet blocked = null;
+		for (ImmutableRect2i exclusion : exclusionAreas) {
+			if (exclusion.isEmpty()) {
+				continue;
+			}
+			long left = (long) exclusion.x() - area.x() - EXCLUSION_PADDING;
+			long top = (long) exclusion.y() - area.y() - EXCLUSION_PADDING;
+			long right = left + exclusion.width() + 2 * EXCLUSION_PADDING;
+			long bottom = top + exclusion.height() + 2 * EXCLUSION_PADDING;
+			if (right <= 0 || bottom <= 0 || left >= columns * INGREDIENT_WIDTH || top >= rows * INGREDIENT_HEIGHT) {
+				continue;
+			}
+
+			// The right and bottom edges are exclusive: touching a cell does not block it.
+			int firstColumn = (int) Math.max(0, left) / INGREDIENT_WIDTH;
+			int firstRow = (int) Math.max(0, top) / INGREDIENT_HEIGHT;
+			int endColumn = (int) Math.min(columns, (right - 1) / INGREDIENT_WIDTH + 1);
+			int endRow = (int) Math.min(rows, (bottom - 1) / INGREDIENT_HEIGHT + 1);
+			if (blocked == null) {
+				blocked = new BitSet(slotCount);
+			}
+			for (int row = firstRow; row < endRow; row++) {
+				int start = row * columns;
+				blocked.set(start + firstColumn, start + endColumn);
 			}
 		}
-		return slotLayouts.size() - blocked;
+		if (blocked == null) {
+			return slotCount;
+		}
+		return slotCount - blocked.cardinality();
 	}
 
 	public static List<SlotLayout> calculateSlots(
@@ -90,7 +127,7 @@ public final class IngredientGridLayout {
 		Set<ImmutableRect2i> exclusionAreas,
 		@Nullable ImmutablePoint2i mouseExclusionPoint
 	) {
-		return MathUtil.intersects(exclusionAreas, stackArea.expandBy(2)) ||
+		return MathUtil.intersects(exclusionAreas, stackArea.expandBy(EXCLUSION_PADDING)) ||
 			(mouseExclusionPoint != null && stackArea.contains(mouseExclusionPoint));
 	}
 

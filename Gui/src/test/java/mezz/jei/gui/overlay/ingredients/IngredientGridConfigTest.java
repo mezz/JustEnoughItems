@@ -2150,6 +2150,36 @@ public class IngredientGridConfigTest {
 		return area.y() + area.height();
 	}
 
+	@Test
+	public void rectangularGridKeepsItsPlacementWhenBookmarkNavigationIsObstructed() {
+		// Reduced from a Material StoneWork Factory screen with a toolbar at the top left.
+		var gridConfig = config()
+			.minColumns(2)
+			.maxColumns(9)
+			.maxRows(16)
+			.drawBackground(false)
+			.layoutMode(IngredientGridLayoutMode.RECTANGULAR)
+			.navigationVisibility(NavigationVisibility.ENABLED)
+			.shrinkToFit(true);
+		var exclusions = Set.of(
+			new ImmutableRect2i(0, 0, 68, 51),
+			new ImmutableRect2i(82, 64, 18, 18),
+			new ImmutableRect2i(122, 64, 18, 18),
+			new ImmutableRect2i(142, 64, 18, 18),
+			new ImmutableRect2i(154, 84, 14, 14),
+			// Empty widgets provide candidate edges but must not block slots.
+			new ImmutableRect2i(180, 11, 0, 0),
+			new ImmutableRect2i(80, 84, 0, 0)
+		);
+
+		var layout = IngredientGridButtonNavigationLayout.calculate(
+			gridConfig, new ImmutableRect2i(0, 0, 232, 338), exclusions, 100
+		);
+		assertEquals(new ImmutableRect2i(80, 33, 144, 252), layout.ingredientGridArea());
+		assertEquals(new ImmutableRect2i(80, 11, 144, 20), layout.navigationArea());
+		assertEquals(101, layout.availableSlotCount());
+	}
+
 	private static TestGridConfig config() {
 		return new TestGridConfig();
 	}
