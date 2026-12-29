@@ -27,6 +27,7 @@
       "mezz.jei.fabric.test.IngredientDecoratorClientGameTest",
       "mezz.jei.fabric.test.BookmarkManagerClientGameTest",
       "mezz.jei.fabric.test.IngredientNavigationClientGameTest",
+      "mezz.jei.fabric.test.RecipeScreenFocusClientGameTest",
       "mezz.jei.fabric.test.JeiGuiResizeClientGameTest",
       "mezz.jei.fabric.test.JeiFabricCreativeInventoryClientGameTest",
       "mezz.jei.fabric.test.JeiFabricSingleplayerClientGameTest",
