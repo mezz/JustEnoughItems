@@ -661,10 +661,11 @@ public class RecipesGui extends Screen implements IRecipesGui, IRecipeFocusSourc
 	}
 
 	private void open() {
-		if (!isOpen()) {
-			parentScreen = minecraft.gui.screen();
-			restoreParentSelection = ingredientListOverlay.captureKeyboardSelection();
+		if (isOpen()) {
+			return;
 		}
+		parentScreen = minecraft.gui.screen();
+		restoreParentSelection = ingredientListOverlay.captureKeyboardSelection();
 		minecraft.gui.setScreen(this);
 	}
 
