@@ -54,6 +54,7 @@ public class RecipeScreenFocusClientGameTest implements FabricClientGameTest {
 	}
 
 	private static void check(boolean condition, String message) {
-		if (!condition) throw new AssertionError(message);
+		if (!condition)
+			throw new AssertionError(message);
 	}
 }
