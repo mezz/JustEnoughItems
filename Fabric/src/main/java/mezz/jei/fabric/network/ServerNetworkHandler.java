@@ -11,6 +11,7 @@ import mezz.jei.common.network.packets.PacketRecipeTransferResult;
 import mezz.jei.common.network.packets.PacketRecipeTransferWithResult;
 import mezz.jei.common.network.packets.PacketRequestCheatPermission;
 import mezz.jei.common.network.packets.PacketSetHotbarItemStack;
+import mezz.jei.common.network.packets.PacketSyncCookingFuelRegistries;
 import mezz.jei.common.network.packets.PlayToServerPacket;
 import mezz.jei.common.network.packets.legacy.PacketRecipeTransfer;
 import mezz.jei.common.network.packets.legacy.PacketRecipeTransferCounted;
@@ -34,6 +35,7 @@ public final class ServerNetworkHandler {
 		PayloadTypeRegistry.clientboundPlay().register(PacketSetHotbarItemStack.TYPE, PacketSetHotbarItemStack.STREAM_CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PacketRequestCheatPermission.TYPE, PacketRequestCheatPermission.STREAM_CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(PacketCheatPermission.TYPE, PacketCheatPermission.STREAM_CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(PacketSyncCookingFuelRegistries.TYPE, PacketSyncCookingFuelRegistries.STREAM_CODEC);
 
 		PayloadTypeRegistry.serverboundPlay().register(PacketDeletePlayerItem.TYPE, PacketDeletePlayerItem.STREAM_CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PacketGiveItemStack.TYPE, PacketGiveItemStack.STREAM_CODEC);

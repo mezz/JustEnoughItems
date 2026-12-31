@@ -14,6 +14,7 @@ import mezz.jei.common.network.packets.PacketRecipeTransferResult;
 import mezz.jei.common.network.packets.PacketRecipeTransferWithResult;
 import mezz.jei.common.network.packets.PacketRequestCheatPermission;
 import mezz.jei.common.network.packets.PacketSetHotbarItemStack;
+import mezz.jei.common.network.packets.PacketSyncCookingFuelRegistries;
 import mezz.jei.common.network.packets.PlayToClientPacket;
 import mezz.jei.common.network.packets.PlayToServerPacket;
 import mezz.jei.common.network.packets.legacy.PacketRecipeTransfer;
@@ -56,7 +57,8 @@ public class NetworkHandler {
 				.playToServer(PacketSetHotbarItemStack.TYPE, PacketSetHotbarItemStack.STREAM_CODEC, wrapServerHandler(PacketSetHotbarItemStack::process))
 				.playToServer(PacketRequestCheatPermission.TYPE, PacketRequestCheatPermission.STREAM_CODEC, wrapServerHandler(PacketRequestCheatPermission::process))
 				.playToClient(PacketCheatPermission.TYPE, PacketCheatPermission.STREAM_CODEC, wrapClientHandler(PacketCheatPermission::process))
-				.playToClient(PacketRecipeTransferResult.TYPE, PacketRecipeTransferResult.STREAM_CODEC, wrapClientHandler(PacketRecipeTransferResult::process));
+				.playToClient(PacketRecipeTransferResult.TYPE, PacketRecipeTransferResult.STREAM_CODEC, wrapClientHandler(PacketRecipeTransferResult::process))
+				.playToClient(PacketSyncCookingFuelRegistries.TYPE, PacketSyncCookingFuelRegistries.STREAM_CODEC, wrapClientHandler(PacketSyncCookingFuelRegistries::process));
 		});
 	}
 
@@ -82,5 +84,9 @@ public class NetworkHandler {
 
 	public IConnectionToServer getConnectionToServer() {
 		return connectionToServer;
+	}
+
+	public IConnectionToClient getConnectionToClient() {
+		return connectionToClient;
 	}
 }

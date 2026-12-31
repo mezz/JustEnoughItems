@@ -2,6 +2,7 @@ package mezz.jei.fabric.platform;
 
 import mezz.jei.common.platform.IPlatformItemStackHelper;
 import mezz.jei.common.util.ClientCookingFuelRegistryProvider;
+import mezz.jei.common.util.ErrorUtil;
 import net.fabricmc.fabric.api.item.v1.EnchantingContext;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
@@ -22,6 +23,8 @@ import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.level.storage.loot.providers.number.floats.ResolvableFloat;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -29,15 +32,23 @@ import java.util.Map;
 import java.util.Optional;
 
 public class ItemStackHelper implements IPlatformItemStackHelper {
+	private static final Logger LOGGER = LogManager.getLogger();
+
 	@Override
 	public FuelProperties getFuelProperties(ItemStack itemStack, RecipeType<?> recipeType) {
-		LootContext context = createFuelContext(recipeType);
-		int burnTime = ResolvableInt.getFromItem(itemStack, DataComponents.COOKING_FUEL, CookingFuel::burnTime, context, 0);
-		if (burnTime <= 0) {
+		try {
+			LootContext context = createFuelContext(recipeType);
+			int burnTime = ResolvableInt.getFromItem(itemStack, DataComponents.COOKING_FUEL, CookingFuel::burnTime, context, 0);
+			if (burnTime <= 0) {
+				return FuelProperties.EMPTY;
+			}
+			float speedMultiplier = ResolvableFloat.getFromItem(itemStack, DataComponents.COOKING_FUEL, CookingFuel::speedMultiplier, context, 1);
+			return new FuelProperties(burnTime, speedMultiplier);
+		} catch (RuntimeException | LinkageError e) {
+			String itemStackInfo = ErrorUtil.getItemStackInfo(itemStack);
+			LOGGER.error("Failed to check if item is fuel {}.", itemStackInfo, e);
 			return FuelProperties.EMPTY;
 		}
-		float speedMultiplier = ResolvableFloat.getFromItem(itemStack, DataComponents.COOKING_FUEL, CookingFuel::speedMultiplier, context, 1);
-		return new FuelProperties(burnTime, speedMultiplier);
 	}
 
 	private static LootContext createFuelContext(RecipeType<?> recipeType) {

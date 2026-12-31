@@ -7,6 +7,7 @@ import mezz.jei.api.recipe.vanilla.IJeiFuelingRecipe;
 import mezz.jei.common.platform.IPlatformItemStackHelper;
 import mezz.jei.common.platform.Services;
 import mezz.jei.common.util.ClientCookingFuelRegistryProvider;
+import mezz.jei.common.util.CookingFuelRegistryData;
 import mezz.jei.library.ingredients.IIngredientManagerInternal;
 import mezz.jei.library.plugins.vanilla.VanillaRecipeFactory;
 import mezz.jei.library.plugins.vanilla.cooking.FurnaceRecipeMaker;
@@ -20,8 +21,13 @@ import mezz.jei.neoforge.tests.lib.TestIngredientManagers;
 import mezz.jei.neoforge.tests.lib.TestRecipeSlotView;
 import mezz.jei.neoforge.tests.lib.TransferRecipe;
 import mezz.jei.neoforge.tests.recipe.transfer.RecipeTransferTestHelper;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.RegistrySetBuilder;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.inventory.FurnaceMenu;
 import net.minecraft.world.inventory.MenuType;
@@ -37,6 +43,9 @@ import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.minecraft.world.item.crafting.display.FurnaceRecipeDisplay;
 import net.minecraft.world.item.crafting.display.RecipeDisplay;
 import net.minecraft.world.item.crafting.display.SlotDisplay;
+import net.minecraft.world.level.storage.loot.predicates.LootPredicates;
+import net.minecraft.world.level.storage.loot.providers.number.floats.ContextFloatProviders;
+import net.minecraft.world.level.storage.loot.providers.number.floats.ResolvableFloat;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 import net.minecraft.world.level.storage.loot.providers.number.ints.ResolvableInt;
 import net.neoforged.testframework.annotation.ForEachTest;
@@ -94,6 +103,82 @@ public final class FurnaceRecipeGameTests {
 		for (RecipeType<?> recipeType : List.of(RecipeType.SMELTING, RecipeType.BLASTING, RecipeType.SMOKING)) {
 			IJeiFuelingRecipe recipe = FuelRecipeMaker.getFuelRecipes(ingredientManager, recipeType).getFirst();
 			helper.assertEquals(8f, recipe.getSmeltCount(), "Coal smelt count in " + recipeType);
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	@EmptyTemplate
+	@TestHolder(description = "Fuel recipes include items using synced custom context int and float providers.")
+	public static void fuelRecipesRecognizeSyncedCustomProviders(JeiGameTestHelper helper) {
+		var customBurnTimeKey = ResourceKey.create(Registries.CONTEXT_INT_PROVIDER, Identifier.fromNamespaceAndPath("jeitests", "cooking/time/ten_items"));
+		var customSpeedKey = ResourceKey.create(Registries.CONTEXT_FLOAT_PROVIDER, Identifier.fromNamespaceAndPath("jeitests", "cooking/speed/double"));
+		HolderLookup.Provider serverRegistries = new RegistrySetBuilder()
+			.add(Registries.PREDICATE, LootPredicates::bootstrap)
+			.add(
+				Registries.CONTEXT_INT_PROVIDER,
+				context -> {
+					ContextIntProviders.bootstrap(context);
+					var fastFurnace = context.lookup(Registries.PREDICATE).getOrThrow(LootPredicates.FAST_FURNACE);
+					context.register(
+						customBurnTimeKey,
+						new net.minecraft.world.level.storage.loot.providers.number.ints.ConditionalValue(
+							fastFurnace,
+							Holder.direct(new net.minecraft.world.level.storage.loot.providers.number.ints.ConstantValue(1000)),
+							Holder.direct(new net.minecraft.world.level.storage.loot.providers.number.ints.ConstantValue(2000))
+						)
+					);
+				}
+			)
+			.add(
+				Registries.CONTEXT_FLOAT_PROVIDER,
+				context -> {
+					ContextFloatProviders.bootstrap(context);
+					var fastFurnace = context.lookup(Registries.PREDICATE).getOrThrow(LootPredicates.FAST_FURNACE);
+					context.register(
+						customSpeedKey,
+						new net.minecraft.world.level.storage.loot.providers.number.floats.ConditionalValue(
+							fastFurnace,
+							Holder.direct(new net.minecraft.world.level.storage.loot.providers.number.floats.ConstantValue(4.0f)),
+							Holder.direct(new net.minecraft.world.level.storage.loot.providers.number.floats.ConstantValue(2.0f))
+						)
+					);
+				}
+			)
+			.build(helper.getLevel().registryAccess());
+
+		ItemStack customFuel = new ItemStack(Items.COAL);
+		customFuel.set(
+			DataComponents.COOKING_FUEL,
+			new CookingFuel(ResolvableInt.fromKey(customBurnTimeKey), ResolvableFloat.fromKey(customSpeedKey))
+		);
+		var ingredientManager = TestIngredientManagers.createVanillaItemStackIngredientManager(List.of(customFuel));
+
+		try {
+			// Without synced server registries, custom providers are not recognized.
+			ClientCookingFuelRegistryProvider.setProviderForTests(null);
+			helper.assertTrue(
+				FuelRecipeMaker.getFuelRecipes(ingredientManager, RecipeType.SMELTING).isEmpty(),
+				"Custom fuel should not be recognized by vanilla fallback"
+			);
+
+			CookingFuelRegistryData syncedData = CookingFuelRegistryData.fromServer(serverRegistries);
+			HolderLookup.Provider syncedClientRegistries = syncedData.applyTo(helper.getLevel().registryAccess());
+			ClientCookingFuelRegistryProvider.setProviderForTests(syncedClientRegistries);
+
+			IJeiFuelingRecipe smelting = FuelRecipeMaker.getFuelRecipes(ingredientManager, RecipeType.SMELTING).getFirst();
+			helper.assertEquals(2000, smelting.getBurnTime(), "Custom smelting burn time");
+			helper.assertEquals(20f, smelting.getSmeltCount(), "Custom smelting smelt count");
+
+			IJeiFuelingRecipe blasting = FuelRecipeMaker.getFuelRecipes(ingredientManager, RecipeType.BLASTING).getFirst();
+			helper.assertEquals(1000, blasting.getBurnTime(), "Custom blasting burn time");
+			helper.assertEquals(20f, blasting.getSmeltCount(), "Custom blasting smelt count");
+
+			IJeiFuelingRecipe smoking = FuelRecipeMaker.getFuelRecipes(ingredientManager, RecipeType.SMOKING).getFirst();
+			helper.assertEquals(1000, smoking.getBurnTime(), "Custom smoking burn time");
+			helper.assertEquals(20f, smoking.getSmeltCount(), "Custom smoking smelt count");
+		} finally {
+			ClientCookingFuelRegistryProvider.setProviderForTests(helper.getRegistries());
 		}
 		helper.succeed();
 	}

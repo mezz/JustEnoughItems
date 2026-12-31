@@ -1,9 +1,12 @@
 package mezz.jei.common.util;
 
 import net.minecraft.advancements.predicates.BlockPredicate;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistrySetBuilder;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.Connection;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.loot.predicates.LootPredicates;
 import net.minecraft.world.level.storage.loot.predicates.MatchBlock;
@@ -12,15 +15,19 @@ import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntPr
 import org.jetbrains.annotations.TestOnly;
 import org.jspecify.annotations.Nullable;
 
+import java.lang.ref.WeakReference;
+
 /**
  * Registry lookup for evaluating cooking fuel on the client.
  * <p>
  * Minecraft does not sync fuel's context number providers or predicates to clients.
- * This lookup adds vanilla definitions to the connection's registries, so fuel values may
- * differ from server datapacks.
+ * When JEI is installed on the server, this lookup uses the cooking fuel providers and
+ * referenced predicates synced from the server. Otherwise it falls back to vanilla
+ * definitions added on top of the connection's registries.
  */
 public final class ClientCookingFuelRegistryProvider {
 	private static HolderLookup.@Nullable Provider cachedProvider;
+	private static @Nullable SyncedCookingFuelData syncedData;
 
 	private ClientCookingFuelRegistryProvider() {
 	}
@@ -30,12 +37,38 @@ public final class ClientCookingFuelRegistryProvider {
 	 */
 	public static HolderLookup.Provider get() {
 		if (cachedProvider == null) {
-			cachedProvider = create(RegistryUtil.getRegistryAccess());
+			CookingFuelRegistryData activeSyncedData = getActiveSyncedData();
+			cachedProvider = create(RegistryUtil.getRegistryAccess(), activeSyncedData);
 		}
 		return cachedProvider;
 	}
 
+	public static void setSyncedData(Connection connection, CookingFuelRegistryData registryData) {
+		syncedData = new SyncedCookingFuelData(new WeakReference<>(connection), registryData);
+		cachedProvider = null;
+	}
+
+	public static void onRuntimeStopped() {
+		if (syncedData != null && getActiveSyncedData() == null) {
+			cachedProvider = null;
+		}
+	}
+
 	static HolderLookup.Provider create(HolderLookup.Provider connectionRegistries) {
+		return create(connectionRegistries, null);
+	}
+
+	static HolderLookup.Provider create(
+		HolderLookup.Provider connectionRegistries,
+		@Nullable CookingFuelRegistryData syncedRegistryData
+	) {
+		if (syncedRegistryData != null) {
+			return syncedRegistryData.applyTo(connectionRegistries);
+		}
+		return createVanillaFallback(connectionRegistries);
+	}
+
+	private static HolderLookup.Provider createVanillaFallback(HolderLookup.Provider connectionRegistries) {
 		return new RegistrySetBuilder()
 			.add(
 				Registries.PREDICATE,
@@ -52,6 +85,31 @@ public final class ClientCookingFuelRegistryProvider {
 			.build(connectionRegistries);
 	}
 
+	private static @Nullable CookingFuelRegistryData getActiveSyncedData() {
+		SyncedCookingFuelData current = syncedData;
+		if (current == null) {
+			return null;
+		}
+		Connection expectedConnection = current.connection().get();
+		Connection activeConnection = getCurrentConnection();
+		if (expectedConnection != null && expectedConnection == activeConnection) {
+			return current.registryData();
+		}
+		syncedData = null;
+		return null;
+	}
+
+	private static @Nullable Connection getCurrentConnection() {
+		ClientPacketListener packetListener = Minecraft.getInstance().getConnection();
+		if (packetListener != null) {
+			Connection connection = packetListener.getConnection();
+			if (connection.isConnected()) {
+				return connection;
+			}
+		}
+		return null;
+	}
+
 	static void clearCache() {
 		cachedProvider = null;
 	}
@@ -64,5 +122,11 @@ public final class ClientCookingFuelRegistryProvider {
 	@TestOnly
 	public static void setProviderForTests(HolderLookup.@Nullable Provider registryProvider) {
 		cachedProvider = registryProvider;
+	}
+
+	private record SyncedCookingFuelData(
+		WeakReference<Connection> connection,
+		CookingFuelRegistryData registryData
+	) {
 	}
 }
