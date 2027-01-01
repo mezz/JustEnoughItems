@@ -9,6 +9,7 @@ import mezz.jei.common.config.IClientConfigs;
 import mezz.jei.common.gui.textures.Textures;
 import mezz.jei.common.input.IInternalKeyMappings;
 import mezz.jei.common.network.IConnectionToServer;
+import mezz.jei.common.util.ClientCookingFuelRegistryProvider;
 import mezz.jei.common.util.DelayedExecutor;
 import mezz.jei.common.util.IDelayedExecutor;
 import net.minecraft.client.Minecraft;
@@ -209,6 +210,7 @@ public final class Internal {
 				clientRecipes = null;
 			}
 		}
+		ClientCookingFuelRegistryProvider.onRuntimeStopped();
 		if (jeiClientConfigs != null) {
 			jeiClientConfigs.onRuntimeStopped();
 		}
