@@ -31,7 +31,7 @@ class TagIngredientElementTest {
 	void findsExactTagRecipeAmongOtherTagRecipes() {
 		// Setup: a tag recipe category contains multiple tag recipes.
 		TestRecipe otherRecipe = new TestRecipe(Identifier.fromNamespaceAndPath("test", "other_tag"));
-		TestRecipe targetRecipe = new TestRecipe(TAG_KEY.location());
+		TestRecipe targetRecipe = new TestRecipe(TAG_KEY.location().withPrefix("/"));
 		TestRecipeCategory recipeCategory = new TestRecipeCategory();
 
 		// Operation: look up the recipe represented by the clicked tag ingredient.
